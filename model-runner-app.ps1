@@ -1,0 +1,574 @@
+# Docker Model Runner: a window to choose, download and chat with local AI models.
+# Works with Windows PowerShell 5.1 and PowerShell 7.
+# Keep this file in plain ASCII: PowerShell 5.1 misreads accents and symbols in files saved without a BOM.
+
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Net.Http
+
+[xml]$xaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Docker Model Runner" Width="1060" Height="720" MinWidth="820" MinHeight="540"
+        WindowStartupLocation="CenterScreen" Background="#0C1638" Foreground="#E8EEFF" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Deep" Color="#00084D"/>
+    <SolidColorBrush x:Key="Panel" Color="#142150"/>
+    <SolidColorBrush x:Key="PanelHover" Color="#1C2D69"/>
+    <SolidColorBrush x:Key="Blue" Color="#1D63ED"/>
+    <SolidColorBrush x:Key="Signal" Color="#4FD8EE"/>
+    <SolidColorBrush x:Key="Text" Color="#E8EEFF"/>
+    <SolidColorBrush x:Key="Muted" Color="#A3B3DF"/>
+
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="Background" Value="{StaticResource PanelHover}"/>
+      <Setter Property="Padding" Value="16,9"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="4" BorderThickness="2" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.85"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Signal}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="{StaticResource Blue}"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+
+    <Style x:Key="Input" TargetType="TextBox">
+      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="Background" Value="{StaticResource Panel}"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Signal}"/>
+      <Setter Property="SelectionBrush" Value="{StaticResource Blue}"/>
+      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="#33468A" BorderThickness="1.5" CornerRadius="4">
+              <ScrollViewer x:Name="PART_ContentHost"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Signal}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Thumb" TargetType="Thumb">
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border Background="#3A4F96" CornerRadius="3" Margin="2,0"/></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="10"/>
+      <Setter Property="MinWidth" Value="10"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb Style="{StaticResource Thumb}"/></Track.Thumb></Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="ListBox">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="ItemTemplate">
+        <Setter.Value>
+          <DataTemplate>
+            <StackPanel>
+              <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
+            </StackPanel>
+          </DataTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="B" Background="Transparent" BorderThickness="3,0,0,0" BorderBrush="Transparent" Padding="13,9">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Panel}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource PanelHover}"/><Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Signal}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="Background" Value="#2A3F88"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="112"/><RowDefinition/><RowDefinition Height="32"/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition/></Grid.ColumnDefinitions>
+
+    <Grid Grid.ColumnSpan="2" Background="{StaticResource Deep}" ClipToBounds="True">
+      <Canvas x:Name="Stack" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="420" Height="112"/>
+      <StackPanel Orientation="Horizontal" Margin="22,0" VerticalAlignment="Center">
+        <Image x:Name="Logo" Width="68" Height="68" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <TextBlock Text="Docker Model Runner" FontSize="38" FontWeight="Bold" Foreground="White" Margin="18,0,0,0" VerticalAlignment="Center">
+          <TextBlock.OpacityMask>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+              <GradientStop Color="Black" Offset="0.47"/><GradientStop Color="Transparent" Offset="0.47"/>
+              <GradientStop Color="Transparent" Offset="0.495"/><GradientStop Color="Black" Offset="0.495"/>
+              <GradientStop Color="Black" Offset="0.565"/><GradientStop Color="Transparent" Offset="0.565"/>
+              <GradientStop Color="Transparent" Offset="0.6"/><GradientStop Color="Black" Offset="0.6"/>
+              <GradientStop Color="Black" Offset="0.66"/><GradientStop Color="Transparent" Offset="0.66"/>
+              <GradientStop Color="Transparent" Offset="0.705"/><GradientStop Color="Black" Offset="0.705"/>
+            </LinearGradientBrush>
+          </TextBlock.OpacityMask>
+        </TextBlock>
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="1" Background="#0F1B44">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <TextBlock Text="Your models" FontSize="16" FontWeight="SemiBold" Margin="16,18,16,8"/>
+      <ListBox x:Name="Models" Grid.Row="1" AutomationProperties.Name="Your models"/>
+      <Button x:Name="AddModel" Grid.Row="2" Content="Add a model" Margin="16" IsEnabled="False"/>
+    </Grid>
+
+    <Grid x:Name="ChatView" Grid.Row="1" Grid.Column="1">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel Margin="28,14,24,6">
+        <Button x:Name="NewChat" DockPanel.Dock="Right" Content="New chat" IsEnabled="False"/>
+        <TextBlock x:Name="ChatTitle" Text="Choose a model" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel x:Name="Messages" Margin="28,8,28,12"/>
+      </ScrollViewer>
+      <DockPanel Grid.Row="2" Margin="28,6,24,18">
+        <Button x:Name="Send" DockPanel.Dock="Right" Content="Send" Style="{StaticResource Primary}" Margin="10,0,0,0" MinWidth="86" VerticalAlignment="Bottom" IsEnabled="False"/>
+        <TextBox x:Name="Prompt" Style="{StaticResource Input}" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="140" VerticalScrollBarVisibility="Auto" IsEnabled="False" AutomationProperties.Name="Your message"/>
+      </DockPanel>
+    </Grid>
+
+    <Grid x:Name="AddView" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="28,14,24,18">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel>
+        <Button x:Name="Back" DockPanel.Dock="Right" Content="Back to chat"/>
+        <TextBlock Text="Add a model" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <DockPanel Grid.Row="1" Margin="0,16,0,6">
+        <Button x:Name="Search" DockPanel.Dock="Right" Content="Search" Style="{StaticResource Primary}" Margin="10,0,0,0" MinWidth="86"/>
+        <TextBox x:Name="Term" Style="{StaticResource Input}" AutomationProperties.Name="Model to search"/>
+      </DockPanel>
+      <TextBlock Grid.Row="2" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"
+                 Text="Type a word such as qwen or gemma. To download an exact name, type it in full, such as ai/smollm2 or hf.co/owner/model."/>
+      <Grid Grid.Row="3">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <TextBlock x:Name="ResultsTitle" Text="Results" FontWeight="SemiBold" Margin="0,0,0,6"/>
+        <TextBlock x:Name="TagsTitle" Grid.Column="2" Text="Versions that fit this PC" FontWeight="SemiBold" Margin="0,0,0,6"/>
+        <ListBox x:Name="Results" Grid.Row="1" AutomationProperties.Name="Results"/>
+        <ListBox x:Name="Tags" Grid.Row="1" Grid.Column="2" AutomationProperties.Name="Versions"/>
+      </Grid>
+      <Button x:Name="Download" Grid.Row="4" Content="Download" Style="{StaticResource Primary}" HorizontalAlignment="Right" Margin="0,14,0,0" MinWidth="140" IsEnabled="False"/>
+    </Grid>
+
+    <Border Grid.Row="2" Grid.ColumnSpan="2" Background="{StaticResource Deep}">
+      <DockPanel Margin="18,0">
+        <TextBlock x:Name="Machine" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Status" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>
+'@
+
+# ---------- State ----------
+
+$window = $null
+$ui = @{}
+$queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
+$sync = [hashtable]::Synchronized(@{ Cancelled = $false; Source = $null; Response = $null })
+$jobs = New-Object System.Collections.ArrayList
+$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Select = ''; Memory = 0; Tick = 0 }
+$blocks = New-Object System.Collections.ArrayList
+$common = Join-Path $PSScriptRoot 'common.ps1'
+$dots = [string][char]0x2026
+
+# ---------- Background work: never blocks the window, answers through the queue ----------
+
+function Start-Work([scriptblock]$Code, [object[]]$Arguments) {
+    $ps = [powershell]::Create()
+    $wrapper = @"
+param(`$queue, `$sync, `$arguments)
+`$ProgressPreference = 'SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+function Send(`$type, `$data) { `$queue.Enqueue(@{ Type = `$type; Data = `$data }) }
+try { & { $Code } @arguments } catch { Send 'error' `$_.Exception.GetBaseException().Message }
+"@
+    [void]$ps.AddScript($wrapper).AddArgument($queue).AddArgument($sync).AddArgument($Arguments)
+    [void]$jobs.Add(@{ Shell = $ps; Handle = $ps.BeginInvoke() })
+}
+
+$loadModels = {
+    param($common)
+    . $common
+    Start-DockerEngine
+    $json = docker model ls --json | Out-String
+    if ($LASTEXITCODE -ne 0) { throw 'Docker Model Runner is not responding. Turn it on in the Docker Desktop settings, under AI.' }
+    $models = @(foreach ($model in ($json | ConvertFrom-Json)) {
+        foreach ($tag in $model.tags) {
+            $name = $tag -replace '^docker\.io/', ''
+            [pscustomobject]@{ Title = $name; Detail = "$($model.config.parameters) parameters, $($model.config.size)"; Value = $name }
+        }
+    })
+    $memory = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
+    $free = (New-Object System.IO.DriveInfo $env:SystemDrive).AvailableFreeSpace
+    Send 'models' @{ Models = @($models | Sort-Object Title); Memory = $memory; Free = $free }
+}
+
+$searchHub = {
+    param($term)
+    $url = "https://hub.docker.com/v2/namespaces/ai/repositories?page_size=100&name=$([uri]::EscapeDataString($term))"
+    $found = @((Invoke-RestMethod $url -TimeoutSec 20).results |
+        Where-Object { $_.name -notmatch 'vllm|safetensors|mlx|embed|rerank|image' } |
+        Sort-Object pull_count -Descending | Select-Object -First 40 |
+        ForEach-Object { [pscustomobject]@{ Title = "ai/$($_.name)"; Detail = [string]::Format([cultureinfo]::InvariantCulture, '{0:N0} downloads', $_.pull_count); Value = $_.name } })
+    Send 'results' @{ Term = $term; Items = $found }
+}
+
+# Only keeps GGUF versions (llama.cpp) that fit in half of the memory of this PC
+$loadTags = {
+    param($repo, $memory)
+    $tags = @((Invoke-RestMethod "https://hub.docker.com/v2/namespaces/ai/repositories/$repo/tags?page_size=100" -TimeoutSec 20).results |
+        Where-Object { $_.name -notmatch 'safetensors|mlx|vllm|latest|nvfp4|mxfp8|mtp|f16|iq\d|_XL' -and $_.full_size -gt 0 -and $_.full_size -le ($memory / 2) } |
+        Sort-Object full_size, { $_.name.Length } | Group-Object full_size | ForEach-Object { $_.Group[0] } | Sort-Object full_size |
+        ForEach-Object { [pscustomobject]@{ Title = $_.name; Detail = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB', $_.full_size / 1GB); Value = "ai/${repo}:$($_.name)" } })
+    Send 'tags' @{ Repo = $repo; Items = $tags }
+}
+
+$pullModel = {
+    param($name)
+    $last = ''
+    docker model pull $name 2>&1 | ForEach-Object {
+        $line = ("$_" -split "`r" | Where-Object { $_.Trim() } | Select-Object -Last 1) -replace '\x1b\[[0-9;?]*[A-Za-z]', ''
+        if ($line) { $last = $line.Trim(); Send 'progress' $last }
+    }
+    if ($LASTEXITCODE -ne 0) { throw "Could not download $name. Check the name and your free disk space. $last" }
+    Send 'pulled' $name
+}
+
+$sendChat = {
+    param($model, $history)
+    Add-Type -AssemblyName System.Net.Http
+    $client = New-Object System.Net.Http.HttpClient
+    $client.Timeout = [Threading.Timeout]::InfiniteTimeSpan
+    try {
+        $body = @{ model = $model; messages = @($history); stream = $true } | ConvertTo-Json -Depth 6 -Compress
+        $request = New-Object System.Net.Http.HttpRequestMessage ([System.Net.Http.HttpMethod]::Post), 'http://localhost:12434/engines/v1/chat/completions'
+        $request.Content = New-Object System.Net.Http.StringContent $body, ([Text.Encoding]::UTF8), 'application/json'
+        $response = $client.SendAsync($request, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead, $sync.Source.Token).GetAwaiter().GetResult()
+        $sync.Response = $response
+        if (-not $response.IsSuccessStatusCode) { throw "The model answered with error $([int]$response.StatusCode): $($response.Content.ReadAsStringAsync().Result)" }
+        $reader = New-Object System.IO.StreamReader ($response.Content.ReadAsStreamAsync().Result), ([Text.Encoding]::UTF8)
+        while (-not $sync.Cancelled -and $null -ne ($line = $reader.ReadLine())) {
+            if (-not $line.StartsWith('data: ') -or $line -eq 'data: [DONE]') { continue }
+            $piece = ($line.Substring(6) | ConvertFrom-Json).choices
+            if ($piece -and $piece[0].delta.content) { Send 'token' $piece[0].delta.content }
+            elseif ($piece -and $piece[0].delta.reasoning_content) { Send 'thinking' $null }
+        }
+        Send 'done' $null
+    }
+    catch {
+        if ($sync.Cancelled) { Send 'done' $null }
+        elseif ($_.Exception.GetBaseException() -is [System.Net.Sockets.SocketException]) { throw 'Cannot reach the models on port 12434. Turn on host-side TCP support in the Docker Desktop settings, under AI.' }
+        else { throw }
+    }
+    finally { $client.Dispose() }
+}
+
+# ---------- Display ----------
+
+function Set-Status([string]$Text, [bool]$Failed = $false) {
+    $ui.Status.Text = $Text
+    $ui.Status.Foreground = if ($Failed) { '#FFB4A8' } else { '#A3B3DF' }
+}
+
+# The stack of containers in the title bar: it lights up while a model answers or downloads
+function Initialize-Stack {
+    $heights = 1, 2, 1, 3, 2, 4, 3, 5, 4, 6, 5, 6, 4, 6, 6, 5
+    for ($x = 0; $x -lt $heights.Count; $x++) {
+        for ($y = 0; $y -lt $heights[$x]; $y++) {
+            $block = New-Object Windows.Shapes.Rectangle
+            $block.Width = 22; $block.Height = 13
+            $block.Fill = '#1D63ED'
+            $block.Opacity = 0.16 + 0.04 * $x
+            [Windows.Controls.Canvas]::SetLeft($block, 4 + $x * 26)
+            [Windows.Controls.Canvas]::SetBottom($block, $y * 17)
+            [void]$ui.Stack.Children.Add($block)
+            [void]$blocks.Add(@{ Shape = $block; X = $x; Y = $y; Rest = $block.Opacity })
+        }
+    }
+}
+
+function Update-Stack {
+    $active = $state.Busy -or $state.Pulling
+    if (-not $active -and $state.Tick -eq 0) { return }
+    $state.Tick = if ($active) { $state.Tick + 1 } else { 0 }
+    $wave = [int][Math]::Floor($state.Tick / 2) % 24
+    foreach ($b in $blocks) {
+        $lit = $active -and [Math]::Abs($b.X + $b.Y - $wave) -le 1
+        $b.Shape.Fill = if ($lit) { '#4FD8EE' } else { '#1D63ED' }
+        $b.Shape.Opacity = if ($lit) { 1 } else { $b.Rest }
+    }
+}
+
+function Add-Message([string]$Text, [bool]$Mine) {
+    $box = New-Object Windows.Controls.TextBox
+    $box.Text = $Text
+    $box.IsReadOnly = $true
+    $box.TextWrapping = 'Wrap'
+    $box.BorderThickness = 0
+    $box.Background = 'Transparent'
+    $box.Foreground = if ($Mine) { 'White' } else { '#E8EEFF' }
+    $box.SelectionBrush = '#4FD8EE'
+    $box.IsTabStop = $false
+    $frame = New-Object Windows.Controls.Border
+    $frame.Child = $box
+    $frame.MaxWidth = 640
+    if ($Mine) {
+        $frame.HorizontalAlignment = 'Right'; $frame.Background = '#1D63ED'
+        $frame.CornerRadius = '12,12,2,12'; $frame.Padding = '12,8'; $frame.Margin = '60,10,0,10'
+    }
+    else { $frame.HorizontalAlignment = 'Left'; $frame.Margin = '0,6,40,14' }
+    [void]$ui.Messages.Children.Add($frame)
+    $ui.Scroll.ScrollToEnd()
+    return $box
+}
+
+function Update-Controls {
+    $ready = [bool]$state.Model
+    $ui.Prompt.IsEnabled = $ready
+    $ui.Send.IsEnabled = $ready
+    $ui.Send.Content = if ($state.Busy) { 'Stop' } else { 'Send' }
+    $ui.NewChat.IsEnabled = $ready -and -not $state.Busy
+    $ui.Models.IsEnabled = -not $state.Busy
+    $ui.Download.IsEnabled = -not $state.Pulling -and $null -ne $ui.Tags.SelectedItem
+    $ui.Download.Content = if ($state.Pulling) { "Downloading$dots" } else { 'Download' }
+}
+
+function Show-View([string]$Name) {
+    $ui.ChatView.Visibility = if ($Name -eq 'chat') { 'Visible' } else { 'Collapsed' }
+    $ui.AddView.Visibility = if ($Name -eq 'add') { 'Visible' } else { 'Collapsed' }
+    if ($Name -eq 'add') { [void]$ui.Term.Focus() } else { [void]$ui.Prompt.Focus() }
+}
+
+function Reset-Chat {
+    $state.History = @()
+    $state.Reply = $null
+    $ui.Messages.Children.Clear()
+    [void](Add-Message "Ask $($state.Model) anything. It runs on this PC, so your messages stay here. Enter sends, Shift+Enter starts a new line." $false)
+    Update-Controls
+}
+
+# ---------- Actions ----------
+
+function Send-Prompt {
+    if ($state.Busy) {
+        $sync.Cancelled = $true
+        if ($sync.Source) { $sync.Source.Cancel() }
+        if ($sync.Response) { $sync.Response.Dispose() }
+        return
+    }
+    $text = $ui.Prompt.Text.Trim()
+    if (-not $text -or -not $state.Model) { return }
+    $ui.Prompt.Clear()
+    [void](Add-Message $text $true)
+    $state.History += @{ role = 'user'; content = $text }
+    $state.Reply = Add-Message '' $false
+    $state.Busy = $true
+    $sync.Cancelled = $false
+    $sync.Response = $null
+    $sync.Source = New-Object System.Threading.CancellationTokenSource
+    Set-Status "$($state.Model) is getting ready$dots"
+    Update-Controls
+    Start-Work $sendChat @($state.Model, $state.History)
+}
+
+function Start-Download([string]$Name) {
+    if ($state.Pulling) { Set-Status "Wait for $($state.Pulling) to finish downloading." $true; return }
+    $state.Pulling = $Name
+    Set-Status "Downloading $Name$dots"
+    Update-Controls
+    Start-Work $pullModel (, $Name)
+}
+
+function Start-Search {
+    $term = $ui.Term.Text.Trim()
+    if ($term -match '^\w[\w.-]*/[\w./:-]+$') { Start-Download $term; return }
+    if ($term -notmatch '^\w[\w .-]*$') { Set-Status 'Type a word made of letters and digits, such as qwen.' $true; return }
+    $ui.Results.ItemsSource = $null
+    $ui.Tags.ItemsSource = $null
+    Set-Status "Searching for $term$dots"
+    Start-Work $searchHub (, $term)
+}
+
+function Complete-Reply {
+    if ($state.Reply -and $state.Reply.Text) { $state.History += @{ role = 'assistant'; content = $state.Reply.Text } }
+    elseif ($state.History.Count) { $state.History = @($state.History | Select-Object -SkipLast 1) }
+    $state.Reply = $null
+    $state.Busy = $false
+    Update-Controls
+    [void]$ui.Prompt.Focus()
+}
+
+function Receive-Message($Message) {
+    $data = $Message.Data
+    switch ($Message.Type) {
+        'models' {
+            $state.Memory = $data.Memory
+            $ui.Machine.Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB of memory, {1:N1} GB free on disk', $data.Memory / 1GB, $data.Free / 1GB)
+            $ui.AddModel.IsEnabled = $true
+            $wanted = if ($state.Select) { $state.Select } else { $state.Model }
+            $state.Select = ''
+            $list = @($data.Models)
+            $ui.Models.ItemsSource = $list
+            if ($list.Count -eq 0) { $ui.ChatTitle.Text = 'Add a model to start'; Show-View 'add'; Set-Status 'No model on this PC yet. Search for one to start.'; return }
+            $pick = $list | Where-Object { $_.Value -eq $wanted -or $_.Value -like "${wanted}:*" } | Select-Object -First 1
+            if (-not $pick) { $pick = $list[0] }
+            $ui.Models.SelectedItem = $pick
+            Set-Status 'Ready'
+        }
+        'results' {
+            $ui.Results.ItemsSource = @($data.Items)
+            if (@($data.Items).Count) { Set-Status 'Choose a model to see its versions.' }
+            else { Set-Status "No model found for $($data.Term). Try a shorter word." $true }
+        }
+        'tags' {
+            if ($data.Repo -ne $state.Repo) { return }
+            $ui.Tags.ItemsSource = @($data.Items)
+            if (@($data.Items).Count) { Set-Status 'Choose a version. Larger ones answer better but more slowly.' }
+            else { Set-Status "No version of ai/$($data.Repo) fits in the memory of this PC." $true }
+        }
+        'progress' { Set-Status "Downloading $($state.Pulling): $data" }
+        'pulled' {
+            $state.Pulling = ''
+            if (-not $state.Busy) { $state.Select = $data; Show-View 'chat' }
+            Set-Status "$data is downloaded."
+            Update-Controls
+            Start-Work $loadModels (, $common)
+        }
+        'thinking' { Set-Status "$($state.Model) is thinking$dots" }
+        'token' {
+            if (-not $state.Reply) { return }
+            $atEnd = $ui.Scroll.VerticalOffset -ge $ui.Scroll.ScrollableHeight - 40
+            if (-not $state.Reply.Text) { Set-Status "$($state.Model) is answering$dots" }
+            $state.Reply.AppendText($data)
+            if ($atEnd) { $ui.Scroll.ScrollToEnd() }
+        }
+        'done' { Complete-Reply; Set-Status 'Ready' }
+        'error' {
+            if ($state.Busy) { Complete-Reply }
+            $state.Pulling = ''
+            Set-Status $data $true
+            Update-Controls
+        }
+    }
+}
+
+# ---------- Start ----------
+
+try {
+    $window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
+    foreach ($node in $xaml.SelectNodes('//*[@*[local-name()="Name"]]')) {
+        $name = $node.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml')
+        if ($name -and $window.FindName($name)) { $ui[$name] = $window.FindName($name) }
+    }
+    $assets = Join-Path $PSScriptRoot 'assets'
+    $fonts = New-Object System.Uri ((Join-Path $assets 'fonts') + '\')
+    $window.FontFamily = New-Object Windows.Media.FontFamily $fonts, './#Poppins, Segoe UI'
+    $logo = Join-Path $assets 'docker.png'
+    if (Test-Path -LiteralPath $logo) {
+        $image = New-Object Windows.Media.Imaging.BitmapImage (New-Object System.Uri $logo)
+        $ui.Logo.Source = $image
+        $window.Icon = $image
+    }
+    Initialize-Stack
+
+    $ui.Models.Add_SelectionChanged({
+        $item = $ui.Models.SelectedItem
+        if (-not $item) { return }
+        $ui.ChatTitle.Text = $item.Title
+        if ($item.Value -ne $state.Model) { $state.Model = $item.Value; Reset-Chat }
+        Update-Controls
+        Show-View 'chat'
+    })
+    $ui.AddModel.Add_Click({ Show-View 'add' })
+    $ui.Back.Add_Click({ Show-View 'chat' })
+    $ui.NewChat.Add_Click({ Reset-Chat; [void]$ui.Prompt.Focus() })
+    $ui.Send.Add_Click({ Send-Prompt })
+    $ui.Prompt.Add_PreviewKeyDown({
+        if ($_.Key -eq 'Return' -and [Windows.Input.Keyboard]::Modifiers -eq 'None') {
+            $_.Handled = $true
+            if (-not $state.Busy) { Send-Prompt }
+        }
+    })
+    $ui.Search.Add_Click({ Start-Search })
+    $ui.Term.Add_KeyDown({ if ($_.Key -eq 'Return') { $_.Handled = $true; Start-Search } })
+    $ui.Results.Add_SelectionChanged({
+        $item = $ui.Results.SelectedItem
+        if (-not $item) { return }
+        $state.Repo = $item.Value
+        $ui.Tags.ItemsSource = $null
+        Set-Status "Loading the versions of $($item.Title)$dots"
+        Start-Work $loadTags @($item.Value, $state.Memory)
+    })
+    $ui.Tags.Add_SelectionChanged({ Update-Controls })
+    $ui.Download.Add_Click({ if ($ui.Tags.SelectedItem) { Start-Download $ui.Tags.SelectedItem.Value } })
+    $ui.Scroll.Add_PreviewMouseWheel({ $ui.Scroll.ScrollToVerticalOffset($ui.Scroll.VerticalOffset - $_.Delta); $_.Handled = $true })
+
+    $timer = New-Object Windows.Threading.DispatcherTimer
+    $timer.Interval = [TimeSpan]::FromMilliseconds(50)
+    $timer.Add_Tick({
+        $message = $null
+        for ($i = 0; $i -lt 200 -and $queue.TryDequeue([ref]$message); $i++) { Receive-Message $message }
+        Update-Stack
+        foreach ($job in @($jobs)) { if ($job.Handle.IsCompleted) { $job.Shell.Dispose(); $jobs.Remove($job) } }
+    })
+    $window.Add_ContentRendered({
+        Set-Status "Connecting to Docker$dots This can take a minute if Docker Desktop is closed."
+        $timer.Start()
+        Start-Work $loadModels (, $common)
+    })
+    $window.Add_Closing({
+        if ($state.Pulling) {
+            $answer = [Windows.MessageBox]::Show("$($state.Pulling) is still downloading. Close anyway?", 'Docker Model Runner', 'YesNo', 'Question')
+            if ($answer -ne 'Yes') { $_.Cancel = $true; return }
+        }
+        $sync.Cancelled = $true
+        if ($sync.Source) { $sync.Source.Cancel() }
+    })
+    [void]$window.ShowDialog()
+    $timer.Stop()
+    [Environment]::Exit(0)
+}
+catch {
+    [void][Windows.MessageBox]::Show("Docker Model Runner could not open.`n`n$($_.Exception.Message)", 'Docker Model Runner', 'OK', 'Error')
+    exit 1
+}
