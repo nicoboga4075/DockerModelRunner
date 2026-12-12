@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+# Shared by the other scripts. Works with Windows PowerShell 5.1 and PowerShell 7.
 
 function Start-DockerEngine {
     docker info 2>$null | Out-Null
