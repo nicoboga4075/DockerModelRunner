@@ -73,22 +73,6 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       </Setter>
     </Style>
 
-    <Style TargetType="ProgressBar">
-      <Setter Property="Height" Value="5"/>
-      <Setter Property="Foreground" Value="{StaticResource Blue}"/>
-      <Setter Property="Background" Value="#2A3A75"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ProgressBar">
-            <Grid>
-              <Border x:Name="PART_Track" Background="{TemplateBinding Background}"/>
-              <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left"/>
-            </Grid>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
     <Style x:Key="Thumb" TargetType="Thumb">
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border Background="#3A4F96" CornerRadius="3" Margin="2,0"/></ControlTemplate></Setter.Value></Setter>
     </Style>
@@ -175,17 +159,27 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           <TextBlock Text="Memory" FontWeight="Medium"/>
         </DockPanel>
         <Grid Height="5" Margin="0,4,0,6">
-          <Grid.ColumnDefinitions><ColumnDefinition x:Name="UsedPart"/><ColumnDefinition x:Name="FreePart"/><ColumnDefinition x:Name="HardwarePart"/></Grid.ColumnDefinitions>
+          <Grid.ColumnDefinitions><ColumnDefinition x:Name="MemoryUsedPart"/><ColumnDefinition x:Name="MemoryFreePart"/><ColumnDefinition x:Name="MemoryHardwarePart"/></Grid.ColumnDefinitions>
           <Border Background="{StaticResource Blue}"/>
           <Border Grid.Column="1" Background="#2A3A75"/>
           <Border Grid.Column="2" Background="#FFB454"/>
         </Grid>
-        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="{StaticResource Blue}"/><TextBlock x:Name="UsedText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
-        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="#2A3A75"/><TextBlock x:Name="FreeText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
-        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="#FFB454"/><TextBlock x:Name="HardwareText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
-        <TextBlock Text="Disk" FontWeight="Medium" Margin="0,12,0,0"/>
-        <ProgressBar x:Name="DiskBar" Margin="0,4,0,5" AutomationProperties.Name="Disk space in use"/>
-        <TextBlock x:Name="DiskText" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="{StaticResource Blue}"/><TextBlock x:Name="MemoryUsedText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
+        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="#2A3A75"/><TextBlock x:Name="MemoryFreeText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
+        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="#FFB454"/><TextBlock x:Name="MemoryHardwareText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
+        <DockPanel Margin="0,12,0,0">
+          <TextBlock x:Name="DiskTotal" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+          <TextBlock Text="Disk" FontWeight="Medium"/>
+        </DockPanel>
+        <Grid Height="5" Margin="0,4,0,6">
+          <Grid.ColumnDefinitions><ColumnDefinition x:Name="DiskUsedPart"/><ColumnDefinition x:Name="DiskFreePart"/><ColumnDefinition x:Name="DiskWindowsPart"/></Grid.ColumnDefinitions>
+          <Border Background="{StaticResource Blue}"/>
+          <Border Grid.Column="1" Background="#2A3A75"/>
+          <Border Grid.Column="2" Background="#FFB454"/>
+        </Grid>
+        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="{StaticResource Blue}"/><TextBlock x:Name="DiskUsedText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
+        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="#2A3A75"/><TextBlock x:Name="DiskFreeText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
+        <DockPanel x:Name="DiskWindowsLine" Visibility="Collapsed"><Border Width="9" Height="9" Margin="0,0,8,0" Background="#FFB454"/><TextBlock x:Name="DiskWindowsText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
       </StackPanel>
       <Button x:Name="AddModel" Tag="&#xE710;" Grid.Row="3" Content="Add a model" Margin="16" IsEnabled="False"/>
     </Grid>
@@ -254,7 +248,7 @@ $ui = @{}
 $queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
 $sync = [hashtable]::Synchronized(@{ Cancelled = $false; Source = $null; Response = $null })
 $jobs = New-Object System.Collections.ArrayList
-$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Select = ''; Memory = 0; Tick = 0 }
+$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0 }
 $blocks = New-Object System.Collections.ArrayList
 $common = Join-Path $PSScriptRoot 'common.ps1'
 $dots = [string][char]0x2026
@@ -287,6 +281,15 @@ $loadModels = {
         }
     })
     Send 'models' @{ Models = @($models | Sort-Object Title) }
+}
+
+# Size of the whole disk minus the other lettered drives on it; Windows needs about a second to answer
+$measureDisk = {
+    $partition = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'" | Get-CimAssociatedInstance -ResultClassName Win32_DiskPartition
+    $drive = $partition | Get-CimAssociatedInstance -ResultClassName Win32_DiskDrive
+    $others = $drive | Get-CimAssociatedInstance -ResultClassName Win32_DiskPartition |
+        Get-CimAssociatedInstance -ResultClassName Win32_LogicalDisk | Where-Object DeviceID -ne $env:SystemDrive
+    Send 'disk' ([double]$drive.Size - [double]($others | Measure-Object Size -Sum).Sum)
 }
 
 $searchHub = {
@@ -360,30 +363,42 @@ function Set-Status([string]$Text, [bool]$Failed = $false) {
     $ui.StatusIcon.Visibility = if ($Failed -or $ready) { 'Visible' } else { 'Collapsed' }
 }
 
+# Draws one gauge: each part is @(name, bytes, label), and the parts add up to the total
+function Set-Gauge([string]$Gauge, [object[]]$Parts) {
+    $total = ($Parts | ForEach-Object { $_[1] } | Measure-Object -Sum).Sum
+    foreach ($part in $Parts) {
+        $name, $bytes, $label = $part
+        $column = $ui["$Gauge${name}Part"]
+        $column.Width = New-Object Windows.GridLength $bytes, 'Star'
+        $column.MinWidth = if ($bytes -gt 0) { 3 } else { 0 }  # a tiny part must stay visible
+        $ui["$Gauge${name}Text"].Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB {1} ({2:0.0}%)', $bytes / 1GB, $label, 100 * $bytes / $total)
+    }
+    $ui["${Gauge}Total"].Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:0.#} GB', $total / 1GB)
+}
+
 # Memory and disk of this PC, read directly from Windows
 function Update-Machine {
     $memory = New-Object DockerShortcuts.Machine+MemoryStatus
     $memory.Length = [Runtime.InteropServices.Marshal]::SizeOf($memory)
     if ([DockerShortcuts.Machine]::GlobalMemoryStatusEx([ref]$memory)) {
-        $state.Memory = [double]$memory.Total
-        # Installed memory = used + free + the part that Windows leaves to the hardware
+        $usable = [double]$memory.Total
+        $state.Memory = $usable
         $kilobytes = [long]0
-        $installed = [double]$memory.Total
-        if ([DockerShortcuts.Machine]::GetPhysicallyInstalledSystemMemory([ref]$kilobytes)) { $installed = [Math]::Max($installed, $kilobytes * 1KB) }
-        $free = [double]$memory.Available
-        $parts = @{ Used = $memory.Total - $free; Free = $free; Hardware = $installed - $memory.Total }
-        $labels = @{ Used = 'used'; Free = 'free'; Hardware = 'kept for hardware' }
-        foreach ($name in $parts.Keys) {
-            $ui["${name}Part"].Width = New-Object Windows.GridLength $parts[$name], 'Star'
-            $ui["${name}Text"].Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB {1} ({2:0.#}%)', $parts[$name] / 1GB, $labels[$name], 100 * $parts[$name] / $installed)
-        }
-        $ui.MemoryTotal.Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:0.#} GB', $installed / 1GB)
+        $installed = $usable
+        if ([DockerShortcuts.Machine]::GetPhysicallyInstalledSystemMemory([ref]$kilobytes)) { $installed = [Math]::Max($usable, $kilobytes * 1KB) }
+        Set-Gauge 'Memory' @(
+            @('Used', ($usable - $memory.Available), 'used'),
+            @('Free', [double]$memory.Available, 'free'),
+            @('Hardware', ($installed - $usable), 'kept for hardware'))
     }
     $disk = New-Object System.IO.DriveInfo $env:SystemDrive
-    $ui.DiskBar.Value = 100 * (1 - $disk.AvailableFreeSpace / $disk.TotalSize)
-    $ui.DiskText.Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N0} GB used of {1:N0} GB', ($disk.TotalSize - $disk.AvailableFreeSpace) / 1GB, $disk.TotalSize / 1GB)
+    $hidden = [Math]::Max([double]0, [double]$state.DiskSize - $disk.TotalSize)  # start-up and recovery partitions
+    $ui.DiskWindowsLine.Visibility = if ($hidden) { 'Visible' } else { 'Collapsed' }
+    Set-Gauge 'Disk' @(
+        @('Used', [double]($disk.TotalSize - $disk.AvailableFreeSpace), 'used'),
+        @('Free', [double]$disk.AvailableFreeSpace, 'free'),
+        @('Windows', [double]$hidden, 'kept for Windows'))
 }
-
 # The stack of containers in the title bar: it lights up while a model answers or downloads
 function Initialize-Stack {
     $heights = 1, 2, 1, 3, 2, 4, 3, 5, 4, 6, 5, 6, 4, 6, 6, 5
@@ -540,6 +555,7 @@ function Receive-Message($Message) {
             if (@($data.Items).Count) { Set-Status 'Choose a version. Larger ones answer better but more slowly.' }
             else { Set-Status "No version of ai/$($data.Repo) fits in the memory of this PC." $true }
         }
+        'disk' { $state.DiskSize = $data; Update-Machine }
         'progress' { Set-Status "Downloading $($state.Pulling): $data" }
         'pulled' {
             $state.Pulling = ''
@@ -642,6 +658,7 @@ try {
     $window.Add_ContentRendered({
         Set-Status "Connecting to Docker$dots This can take a minute if Docker Desktop is closed."
         $timer.Start()
+        Start-Work $measureDisk @()
         Start-Work $loadModels (, $common)
     })
     $window.Add_Closing({
