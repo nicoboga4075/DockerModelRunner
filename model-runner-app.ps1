@@ -425,7 +425,7 @@ function Update-Controls {
     $ui.Send.Tag = [string][char]$(if ($state.Busy) { 0xE71A } else { 0xE724 })  # stop or paper plane
     $ui.Send.Content = if ($state.Busy) { 'Stop' } else { 'Send' }
     $ui.NewChat.IsEnabled = $ready -and -not $state.Busy
-    $ui.Models.IsEnabled = -not $state.Busy
+    $ui.Models.IsHitTestVisible = -not $state.Busy
     $ui.Download.IsEnabled = -not $state.Pulling -and $null -ne $ui.Tags.SelectedItem
     $ui.Download.Content = if ($state.Pulling) { "Downloading$dots" } else { 'Download' }
 }
@@ -565,7 +565,7 @@ try {
         $ui.Logo.Source = $image
     }
     # The .ico holds one sharp picture per size, so Windows never has to shrink a large one
-    $icon = Join-Path $assets 'model-runner-icon.ico'
+    $icon = Join-Path $assets 'docker-desktop.ico'
     if (Test-Path -LiteralPath $icon) {
         $window.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri $icon))
     }
@@ -580,6 +580,7 @@ try {
         Update-Controls
         Show-View 'chat'
     })
+    $ui.Models.Add_PreviewKeyDown({ if ($state.Busy -and $_.Key -ne 'Tab') { $_.Handled = $true } })
     $ui.AddModel.Add_Click({ Show-View 'add' })
     $ui.Back.Add_Click({ Show-View 'chat' })
     $ui.NewChat.Add_Click({ Reset-Chat; [void]$ui.Prompt.Focus() })
