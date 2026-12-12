@@ -234,7 +234,6 @@ Add-Type -Namespace DockerShortcuts -Name Machine -MemberDefinition @"
     public ulong TotalPage; public ulong AvailablePage; public ulong TotalVirtual; public ulong AvailableVirtual; public ulong Extended;
 }
 [DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
-[DllImport("kernel32.dll")] public static extern bool GetPhysicallyInstalledSystemMemory(out long kilobytes);
 "@
 
 # ---------- State ----------
@@ -352,18 +351,16 @@ function Set-Status([string]$Text, [bool]$Failed = $false) {
 
 # Memory and disk of this PC, read directly from Windows
 function Update-Machine {
-    $installed = [long]0
     $memory = New-Object DockerShortcuts.Machine+MemoryStatus
     $memory.Length = [Runtime.InteropServices.Marshal]::SizeOf($memory)
     if ([DockerShortcuts.Machine]::GlobalMemoryStatusEx([ref]$memory)) {
-        if (-not [DockerShortcuts.Machine]::GetPhysicallyInstalledSystemMemory([ref]$installed)) { $installed = $memory.Total / 1KB }
         $state.Memory = [double]$memory.Total
         $ui.MemoryBar.Value = $memory.Load
-        $ui.MemoryText.Text = [string]::Format([cultureinfo]::InvariantCulture, "{0:N1} GB usable of {1:0.#} GB`n{2:N1} GB free now", $memory.Total / 1GB, $installed / 1MB, $memory.Available / 1GB)
+        $ui.MemoryText.Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB used of {1:N1} GB', ($memory.Total - $memory.Available) / 1GB, $memory.Total / 1GB)
     }
     $disk = New-Object System.IO.DriveInfo $env:SystemDrive
     $ui.DiskBar.Value = 100 * (1 - $disk.AvailableFreeSpace / $disk.TotalSize)
-    $ui.DiskText.Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB free of {1:N0} GB', $disk.AvailableFreeSpace / 1GB, $disk.TotalSize / 1GB)
+    $ui.DiskText.Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N0} GB used of {1:N0} GB', ($disk.TotalSize - $disk.AvailableFreeSpace) / 1GB, $disk.TotalSize / 1GB)
 }
 
 # The stack of containers in the title bar: it lights up while a model answers or downloads
