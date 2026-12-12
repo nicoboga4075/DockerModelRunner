@@ -2,6 +2,8 @@
 # Works with Windows PowerShell 5.1 and PowerShell 7.
 # Keep this file in plain ASCII: PowerShell 5.1 misreads accents and symbols in files saved without a BOM.
 
+. (Join-Path $PSScriptRoot 'window.ps1')
+Enable-SharpDisplay
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Net.Http
 
 [xml]$xaml = @'
@@ -507,7 +509,11 @@ try {
     if (Test-Path -LiteralPath $logo) {
         $image = New-Object Windows.Media.Imaging.BitmapImage (New-Object System.Uri $logo)
         $ui.Logo.Source = $image
-        $window.Icon = $image
+    }
+    # The .ico holds one sharp picture per size, so Windows never has to shrink a large one
+    $icon = Join-Path $PSScriptRoot 'docker.ico'
+    if (Test-Path -LiteralPath $icon) {
+        $window.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri $icon))
     }
     Initialize-Stack
 
@@ -551,6 +557,10 @@ try {
         Update-Stack
         foreach ($job in @($jobs)) { if ($job.Handle.IsCompleted) { $job.Shell.Dispose(); $jobs.Remove($job) } }
     })
+    if (Test-Path -LiteralPath $icon) {
+        $window.Add_SourceInitialized({ Set-SharpIcon $window $icon })
+        $window.Add_DpiChanged({ Set-SharpIcon $window $icon })
+    }
     $window.Add_ContentRendered({
         Set-Status "Connecting to Docker$dots This can take a minute if Docker Desktop is closed."
         $timer.Start()
