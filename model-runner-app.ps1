@@ -32,7 +32,10 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="4" BorderThickness="2" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" FontWeight="Normal" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </StackPanel>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.85"/></Trigger>
@@ -65,6 +68,22 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Signal}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger>
             </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="ProgressBar">
+      <Setter Property="Height" Value="5"/>
+      <Setter Property="Foreground" Value="{StaticResource Blue}"/>
+      <Setter Property="Background" Value="#2A3A75"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ProgressBar">
+            <Grid>
+              <Border x:Name="PART_Track" Background="{TemplateBinding Background}"/>
+              <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left"/>
+            </Grid>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -147,23 +166,31 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
     </Grid>
 
     <Grid Grid.Row="1" Background="#0F1B44">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <TextBlock Text="Your models" FontSize="16" FontWeight="SemiBold" Margin="16,18,16,8"/>
       <ListBox x:Name="Models" Grid.Row="1" AutomationProperties.Name="Your models"/>
-      <Button x:Name="AddModel" Grid.Row="2" Content="Add a model" Margin="16" IsEnabled="False"/>
+      <StackPanel Grid.Row="2" Margin="16,12,16,0">
+        <TextBlock Text="Memory" FontWeight="Medium"/>
+        <ProgressBar x:Name="MemoryBar" Margin="0,4,0,5" AutomationProperties.Name="Memory in use"/>
+        <TextBlock x:Name="MemoryText" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+        <TextBlock Text="Disk" FontWeight="Medium" Margin="0,12,0,0"/>
+        <ProgressBar x:Name="DiskBar" Margin="0,4,0,5" AutomationProperties.Name="Disk space in use"/>
+        <TextBlock x:Name="DiskText" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+      </StackPanel>
+      <Button x:Name="AddModel" Tag="&#xE710;" Grid.Row="3" Content="Add a model" Margin="16" IsEnabled="False"/>
     </Grid>
 
     <Grid x:Name="ChatView" Grid.Row="1" Grid.Column="1">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel Margin="28,14,24,6">
-        <Button x:Name="NewChat" DockPanel.Dock="Right" Content="New chat" IsEnabled="False"/>
+        <Button x:Name="NewChat" Tag="&#xE8BD;" DockPanel.Dock="Right" Content="New chat" IsEnabled="False"/>
         <TextBlock x:Name="ChatTitle" Text="Choose a model" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
       <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel x:Name="Messages" Margin="28,8,28,12"/>
       </ScrollViewer>
       <DockPanel Grid.Row="2" Margin="28,6,24,18">
-        <Button x:Name="Send" DockPanel.Dock="Right" Content="Send" Style="{StaticResource Primary}" Margin="10,0,0,0" MinWidth="86" VerticalAlignment="Bottom" IsEnabled="False"/>
+        <Button x:Name="Send" Tag="&#xE724;" DockPanel.Dock="Right" Content="Send" Style="{StaticResource Primary}" Margin="10,0,0,0" MinWidth="86" VerticalAlignment="Bottom" IsEnabled="False"/>
         <TextBox x:Name="Prompt" Style="{StaticResource Input}" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="140" VerticalScrollBarVisibility="Auto" IsEnabled="False" AutomationProperties.Name="Your message"/>
       </DockPanel>
     </Grid>
@@ -171,11 +198,11 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
     <Grid x:Name="AddView" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="28,14,24,18">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel>
-        <Button x:Name="Back" DockPanel.Dock="Right" Content="Back to chat"/>
+        <Button x:Name="Back" Tag="&#xE72B;" DockPanel.Dock="Right" Content="Back to chat"/>
         <TextBlock Text="Add a model" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
       </DockPanel>
       <DockPanel Grid.Row="1" Margin="0,16,0,6">
-        <Button x:Name="Search" DockPanel.Dock="Right" Content="Search" Style="{StaticResource Primary}" Margin="10,0,0,0" MinWidth="86"/>
+        <Button x:Name="Search" Tag="&#xE721;" DockPanel.Dock="Right" Content="Search" Style="{StaticResource Primary}" Margin="10,0,0,0" MinWidth="86"/>
         <TextBox x:Name="Term" Style="{StaticResource Input}" AutomationProperties.Name="Model to search"/>
       </DockPanel>
       <TextBlock Grid.Row="2" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"
@@ -188,18 +215,27 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <ListBox x:Name="Results" Grid.Row="1" AutomationProperties.Name="Results"/>
         <ListBox x:Name="Tags" Grid.Row="1" Grid.Column="2" AutomationProperties.Name="Versions"/>
       </Grid>
-      <Button x:Name="Download" Grid.Row="4" Content="Download" Style="{StaticResource Primary}" HorizontalAlignment="Right" Margin="0,14,0,0" MinWidth="140" IsEnabled="False"/>
+      <Button x:Name="Download" Tag="&#xE896;" Grid.Row="4" Content="Download" Style="{StaticResource Primary}" HorizontalAlignment="Right" Margin="0,14,0,0" MinWidth="140" IsEnabled="False"/>
     </Grid>
 
     <Border Grid.Row="2" Grid.ColumnSpan="2" Background="{StaticResource Deep}">
       <DockPanel Margin="18,0">
-        <TextBlock x:Name="Machine" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+        <TextBlock x:Name="StatusIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"/>
         <TextBlock x:Name="Status" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
     </Border>
   </Grid>
 </Window>
 '@
+
+Add-Type -Namespace DockerShortcuts -Name Machine -MemberDefinition @"
+[StructLayout(LayoutKind.Sequential)] public struct MemoryStatus {
+    public uint Length; public uint Load; public ulong Total; public ulong Available;
+    public ulong TotalPage; public ulong AvailablePage; public ulong TotalVirtual; public ulong AvailableVirtual; public ulong Extended;
+}
+[DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
+[DllImport("kernel32.dll")] public static extern bool GetPhysicallyInstalledSystemMemory(out long kilobytes);
+"@
 
 # ---------- State ----------
 
@@ -240,9 +276,7 @@ $loadModels = {
             [pscustomobject]@{ Title = $name; Detail = "$($model.config.parameters) parameters, $($model.config.size)"; Value = $name }
         }
     })
-    $memory = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
-    $free = (New-Object System.IO.DriveInfo $env:SystemDrive).AvailableFreeSpace
-    Send 'models' @{ Models = @($models | Sort-Object Title); Memory = $memory; Free = $free }
+    Send 'models' @{ Models = @($models | Sort-Object Title) }
 }
 
 $searchHub = {
@@ -309,7 +343,27 @@ $sendChat = {
 
 function Set-Status([string]$Text, [bool]$Failed = $false) {
     $ui.Status.Text = $Text
-    $ui.Status.Foreground = if ($Failed) { '#FFB4A8' } else { '#A3B3DF' }
+    $ready = $Text -eq 'Ready'
+    $ui.Status.Foreground = if ($Failed) { '#FFB4A8' } elseif ($ready) { '#5FE39A' } else { '#A3B3DF' }
+    $ui.StatusIcon.Text = [string][char]$(if ($Failed) { 0xE7BA } else { 0xE73E })  # warning or check mark
+    $ui.StatusIcon.Foreground = $ui.Status.Foreground
+    $ui.StatusIcon.Visibility = if ($Failed -or $ready) { 'Visible' } else { 'Collapsed' }
+}
+
+# Memory and disk of this PC, read directly from Windows
+function Update-Machine {
+    $installed = [long]0
+    $memory = New-Object DockerShortcuts.Machine+MemoryStatus
+    $memory.Length = [Runtime.InteropServices.Marshal]::SizeOf($memory)
+    if ([DockerShortcuts.Machine]::GlobalMemoryStatusEx([ref]$memory)) {
+        if (-not [DockerShortcuts.Machine]::GetPhysicallyInstalledSystemMemory([ref]$installed)) { $installed = $memory.Total / 1KB }
+        $state.Memory = [double]$memory.Total
+        $ui.MemoryBar.Value = $memory.Load
+        $ui.MemoryText.Text = [string]::Format([cultureinfo]::InvariantCulture, "{0:N1} GB usable of {1:0.#} GB`n{2:N1} GB free now", $memory.Total / 1GB, $installed / 1MB, $memory.Available / 1GB)
+    }
+    $disk = New-Object System.IO.DriveInfo $env:SystemDrive
+    $ui.DiskBar.Value = 100 * (1 - $disk.AvailableFreeSpace / $disk.TotalSize)
+    $ui.DiskText.Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB free of {1:N0} GB', $disk.AvailableFreeSpace / 1GB, $disk.TotalSize / 1GB)
 }
 
 # The stack of containers in the title bar: it lights up while a model answers or downloads
@@ -368,6 +422,7 @@ function Update-Controls {
     $ready = [bool]$state.Model
     $ui.Prompt.IsEnabled = $ready
     $ui.Send.IsEnabled = $ready
+    $ui.Send.Tag = [string][char]$(if ($state.Busy) { 0xE71A } else { 0xE724 })  # stop or paper plane
     $ui.Send.Content = if ($state.Busy) { 'Stop' } else { 'Send' }
     $ui.NewChat.IsEnabled = $ready -and -not $state.Busy
     $ui.Models.IsEnabled = -not $state.Busy
@@ -444,8 +499,7 @@ function Receive-Message($Message) {
     $data = $Message.Data
     switch ($Message.Type) {
         'models' {
-            $state.Memory = $data.Memory
-            $ui.Machine.Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB of memory, {1:N1} GB free on disk', $data.Memory / 1GB, $data.Free / 1GB)
+            Update-Machine
             $ui.AddModel.IsEnabled = $true
             $wanted = if ($state.Select) { $state.Select } else { $state.Model }
             $state.Select = ''
@@ -511,11 +565,12 @@ try {
         $ui.Logo.Source = $image
     }
     # The .ico holds one sharp picture per size, so Windows never has to shrink a large one
-    $icon = Join-Path $PSScriptRoot 'docker.ico'
+    $icon = Join-Path $assets 'model-runner-icon.ico'
     if (Test-Path -LiteralPath $icon) {
         $window.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri $icon))
     }
     Initialize-Stack
+    Update-Machine
 
     $ui.Models.Add_SelectionChanged({
         $item = $ui.Models.SelectedItem
@@ -561,6 +616,10 @@ try {
         $window.Add_SourceInitialized({ Set-SharpIcon $window $icon })
         $window.Add_DpiChanged({ Set-SharpIcon $window $icon })
     }
+    $gauge = New-Object Windows.Threading.DispatcherTimer
+    $gauge.Interval = [TimeSpan]::FromSeconds(5)
+    $gauge.Add_Tick({ Update-Machine })
+    $gauge.Start()
     $window.Add_ContentRendered({
         Set-Status "Connecting to Docker$dots This can take a minute if Docker Desktop is closed."
         $timer.Start()
