@@ -170,9 +170,19 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <TextBlock Text="Your models" FontSize="16" FontWeight="SemiBold" Margin="16,18,16,8"/>
       <ListBox x:Name="Models" Grid.Row="1" AutomationProperties.Name="Your models"/>
       <StackPanel Grid.Row="2" Margin="16,12,16,0">
-        <TextBlock Text="Memory" FontWeight="Medium"/>
-        <ProgressBar x:Name="MemoryBar" Margin="0,4,0,5" AutomationProperties.Name="Memory in use"/>
-        <TextBlock x:Name="MemoryText" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+        <DockPanel>
+          <TextBlock x:Name="MemoryTotal" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+          <TextBlock Text="Memory" FontWeight="Medium"/>
+        </DockPanel>
+        <Grid Height="5" Margin="0,4,0,6">
+          <Grid.ColumnDefinitions><ColumnDefinition x:Name="UsedPart"/><ColumnDefinition x:Name="FreePart"/><ColumnDefinition x:Name="HardwarePart"/></Grid.ColumnDefinitions>
+          <Border Background="{StaticResource Blue}"/>
+          <Border Grid.Column="1" Background="#2A3A75"/>
+          <Border Grid.Column="2" Background="#FFB454"/>
+        </Grid>
+        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="{StaticResource Blue}"/><TextBlock x:Name="UsedText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
+        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="#2A3A75"/><TextBlock x:Name="FreeText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
+        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="#FFB454"/><TextBlock x:Name="HardwareText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
         <TextBlock Text="Disk" FontWeight="Medium" Margin="0,12,0,0"/>
         <ProgressBar x:Name="DiskBar" Margin="0,4,0,5" AutomationProperties.Name="Disk space in use"/>
         <TextBlock x:Name="DiskText" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
@@ -234,6 +244,7 @@ Add-Type -Namespace DockerShortcuts -Name Machine -MemberDefinition @"
     public ulong TotalPage; public ulong AvailablePage; public ulong TotalVirtual; public ulong AvailableVirtual; public ulong Extended;
 }
 [DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
+[DllImport("kernel32.dll")] public static extern bool GetPhysicallyInstalledSystemMemory(out long kilobytes);
 "@
 
 # ---------- State ----------
@@ -355,8 +366,18 @@ function Update-Machine {
     $memory.Length = [Runtime.InteropServices.Marshal]::SizeOf($memory)
     if ([DockerShortcuts.Machine]::GlobalMemoryStatusEx([ref]$memory)) {
         $state.Memory = [double]$memory.Total
-        $ui.MemoryBar.Value = $memory.Load
-        $ui.MemoryText.Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB used of {1:N1} GB', ($memory.Total - $memory.Available) / 1GB, $memory.Total / 1GB)
+        # Installed memory = used + free + the part that Windows leaves to the hardware
+        $kilobytes = [long]0
+        $installed = [double]$memory.Total
+        if ([DockerShortcuts.Machine]::GetPhysicallyInstalledSystemMemory([ref]$kilobytes)) { $installed = [Math]::Max($installed, $kilobytes * 1KB) }
+        $free = [double]$memory.Available
+        $parts = @{ Used = $memory.Total - $free; Free = $free; Hardware = $installed - $memory.Total }
+        $labels = @{ Used = 'used'; Free = 'free'; Hardware = 'kept for hardware' }
+        foreach ($name in $parts.Keys) {
+            $ui["${name}Part"].Width = New-Object Windows.GridLength $parts[$name], 'Star'
+            $ui["${name}Text"].Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB {1} ({2:0.#}%)', $parts[$name] / 1GB, $labels[$name], 100 * $parts[$name] / $installed)
+        }
+        $ui.MemoryTotal.Text = [string]::Format([cultureinfo]::InvariantCulture, '{0:0.#} GB', $installed / 1GB)
     }
     $disk = New-Object System.IO.DriveInfo $env:SystemDrive
     $ui.DiskBar.Value = 100 * (1 - $disk.AvailableFreeSpace / $disk.TotalSize)
