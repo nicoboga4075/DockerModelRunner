@@ -127,6 +127,15 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         </StackPanel>
       </DockPanel>
     </DataTemplate>
+    <DataTemplate x:Key="VersionItem">
+      <DockPanel>
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE8EC;" FontSize="18" Margin="0,0,12,0"/>
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
+        </StackPanel>
+      </DockPanel>
+    </DataTemplate>
     <Style TargetType="ListBoxItem">
       <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -216,6 +225,10 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel Margin="28,14,24,6">
         <Button x:Name="NewChat" Tag="&#xE8BD;" DockPanel.Dock="Right" Content="New chat" IsEnabled="False"/>
+        <Grid Width="28" Height="28" Margin="0,0,12,0">
+          <TextBlock x:Name="ChatGlyph" Style="{StaticResource Icon}" Text="&#xE7B8;" FontSize="22" Margin="0" HorizontalAlignment="Center"/>
+          <Image x:Name="ChatLogo" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Grid>
         <TextBlock x:Name="ChatTitle" Text="Choose a model" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
       <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -231,6 +244,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel>
         <Button x:Name="Back" Tag="&#xE72B;" DockPanel.Dock="Right" Content="Back to chat"/>
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="20" Margin="0,0,11,0"/>
         <TextBlock Text="Add a model" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
       </DockPanel>
       <DockPanel Grid.Row="1" Margin="0,16,0,6">
@@ -242,17 +256,23 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <Grid Grid.Row="3">
         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-        <TextBlock x:Name="ResultsTitle" Text="Results" FontWeight="SemiBold" Margin="0,0,0,6"/>
-        <TextBlock x:Name="TagsTitle" Grid.Column="2" Text="Versions that fit this PC" FontWeight="SemiBold" Margin="0,0,0,6"/>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE8FD;"/>
+          <TextBlock Text="Results" FontWeight="SemiBold"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,0,6">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE7F8;"/>
+          <TextBlock Text="Versions that fit this PC" FontWeight="SemiBold"/>
+        </StackPanel>
         <ListBox x:Name="Results" Grid.Row="1" ItemTemplate="{StaticResource ModelItem}" AutomationProperties.Name="Results"/>
-        <ListBox x:Name="Tags" Grid.Row="1" Grid.Column="2" AutomationProperties.Name="Versions"/>
+        <ListBox x:Name="Tags" Grid.Row="1" Grid.Column="2" ItemTemplate="{StaticResource VersionItem}" AutomationProperties.Name="Versions"/>
       </Grid>
       <Button x:Name="Download" Tag="&#xE896;" Grid.Row="4" Content="Download" Style="{StaticResource Primary}" HorizontalAlignment="Right" Margin="0,14,0,0" MinWidth="140" IsEnabled="False"/>
     </Grid>
 
     <Border Grid.Row="2" Grid.ColumnSpan="2" Background="{StaticResource Deep}">
       <DockPanel Margin="18,0">
-        <TextBlock x:Name="StatusIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+        <TextBlock x:Name="StatusIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center"/>
         <TextBlock x:Name="Status" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
     </Border>
@@ -386,9 +406,10 @@ function Set-Status([string]$Text, [bool]$Failed = $false) {
     $ui.Status.Text = $Text
     $ready = $Text -eq 'Ready'
     $ui.Status.Foreground = if ($Failed) { '#FFB4A8' } elseif ($ready) { '#5FE39A' } else { '#A3B3DF' }
-    $ui.StatusIcon.Text = [string][char]$(if ($Failed) { 0xE7BA } else { 0xE73E })  # warning or check mark
+    # Warning, check mark, download, work in progress, or information
+    $ui.StatusIcon.Text = [string][char]$(if ($Failed) { 0xE7BA } elseif ($ready) { 0xE73E } elseif ($Text -like 'Download*') { 0xE896 } elseif ($Text.Contains($dots)) { 0xE895 } else { 0xE946 })
     $ui.StatusIcon.Foreground = $ui.Status.Foreground
-    $ui.StatusIcon.Visibility = if ($Failed -or $ready) { 'Visible' } else { 'Collapsed' }
+
 }
 
 # Draws one gauge: each part is @(name, bytes, label), and the parts add up to the total
@@ -679,6 +700,8 @@ try {
         $item = $ui.Models.SelectedItem
         if (-not $item) { return }
         $ui.ChatTitle.Text = $item.Title
+        $ui.ChatLogo.Source = $item.Logo
+        $ui.ChatGlyph.Text = $item.Glyph
         if ($item.Value -ne $state.Model) { $state.Model = $item.Value; Reset-Chat }
         Update-Controls
         Show-View 'chat'
