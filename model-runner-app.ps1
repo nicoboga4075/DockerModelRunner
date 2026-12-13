@@ -108,7 +108,13 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <Setter.Value>
           <DataTemplate>
             <StackPanel>
-              <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+              <WrapPanel>
+            <TextBlock Text="{Binding Title}" FontWeight="Medium" Margin="0,0,12,0" TextTrimming="CharacterEllipsis"/>
+            <StackPanel Orientation="Horizontal" Visibility="{Binding Badge}" ToolTip="Good balance of quality and speed for the memory of this PC">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE735;" FontSize="12" Foreground="{StaticResource Signal}" Margin="0,0,5,0"/>
+              <TextBlock Text="Recommended" FontSize="12" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </WrapPanel>
               <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
             </StackPanel>
           </DataTemplate>
@@ -122,7 +128,13 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           <Image Source="{Binding Logo}" RenderOptions.BitmapScalingMode="HighQuality"/>
         </Grid>
         <StackPanel>
-          <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+          <WrapPanel>
+            <TextBlock Text="{Binding Title}" FontWeight="Medium" Margin="0,0,12,0" TextTrimming="CharacterEllipsis"/>
+            <StackPanel Orientation="Horizontal" Visibility="{Binding Badge}" ToolTip="Good balance of quality and speed for the memory of this PC">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE735;" FontSize="12" Foreground="{StaticResource Signal}" Margin="0,0,5,0"/>
+              <TextBlock Text="Recommended" FontSize="12" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </WrapPanel>
           <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
         </StackPanel>
       </DockPanel>
@@ -131,7 +143,13 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <DockPanel>
         <TextBlock Style="{StaticResource Icon}" Text="&#xE8EC;" FontSize="18" Margin="0,0,12,0"/>
         <StackPanel>
-          <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+          <WrapPanel>
+            <TextBlock Text="{Binding Title}" FontWeight="Medium" Margin="0,0,12,0" TextTrimming="CharacterEllipsis"/>
+            <StackPanel Orientation="Horizontal" Visibility="{Binding Badge}" ToolTip="Good balance of quality and speed for the memory of this PC">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE735;" FontSize="12" Foreground="{StaticResource Signal}" Margin="0,0,5,0"/>
+              <TextBlock Text="Recommended" FontSize="12" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </WrapPanel>
           <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
         </StackPanel>
       </DockPanel>
@@ -296,12 +314,31 @@ $ui = @{}
 $queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
 $sync = [hashtable]::Synchronized(@{ Cancelled = $false; Source = $null; Response = $null })
 $jobs = New-Object System.Collections.ArrayList
-$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0 }
+$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0 }
 $blocks = New-Object System.Collections.ArrayList
 $common = Join-Path $PSScriptRoot 'common.ps1'
 $dots = [string][char]0x2026
 
 # ---------- Background work: never blocks the window, answers through the queue ----------
+
+# Lists the GGUF versions (llama.cpp) of a model that fit in half of the memory of this PC, and recommends one:
+# the largest that takes at most a quarter of the memory, in the Q4_K_M format when there is one.
+$getVersions = {
+    param($repo, $memory)
+    $fitting = @((Invoke-RestMethod "https://hub.docker.com/v2/namespaces/ai/repositories/$repo/tags?page_size=100" -TimeoutSec 20).results |
+        Where-Object { $_.name -notmatch 'safetensors|mlx|vllm|latest|nvfp4|mxfp8|mtp|f16|iq\d|_XL' -and $_.full_size -gt 0 -and $_.full_size -le ($memory / 2) })
+    $versions = @($fitting | Group-Object full_size | ForEach-Object {
+        $shortest = $_.Group | Sort-Object { $_.name.Length } | Select-Object -First 1
+        [pscustomobject]@{
+            Title = $shortest.name; Value = "ai/${repo}:$($shortest.name)"; Size = [double]$shortest.full_size; Badge = 'Collapsed'
+            Detail = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB', $shortest.full_size / 1GB)
+            Balanced = [bool]($_.Group.name -match 'q4_k_m')
+        }
+    } | Sort-Object Size)
+    $best = $versions | Where-Object { $_.Size -le $memory / 4 } | Sort-Object Balanced, Size | Select-Object -Last 1
+    if ($best) { $best.Badge = 'Visible' }
+    $versions | Sort-Object { $_.Badge -ne 'Visible' }, Size  # the recommended one comes first
+}
 
 function Start-Work([scriptblock]$Code, [object[]]$Arguments) {
     $ps = [powershell]::Create()
@@ -310,6 +347,7 @@ param(`$queue, `$sync, `$arguments)
 `$ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 function Send(`$type, `$data) { `$queue.Enqueue(@{ Type = `$type; Data = `$data }) }
+function Get-Version { $getVersions }
 try { & { $Code } @arguments } catch { Send 'error' `$_.Exception.GetBaseException().Message }
 "@
     [void]$ps.AddScript($wrapper).AddArgument($queue).AddArgument($sync).AddArgument($Arguments)
@@ -341,25 +379,29 @@ $measureDisk = {
 }
 
 $searchHub = {
-    param($term)
+    param($term, $memory)
     $url = "https://hub.docker.com/v2/namespaces/ai/repositories?page_size=100&name=$([uri]::EscapeDataString($term))"
     $found = @((Invoke-RestMethod $url -TimeoutSec 20).results |
         Where-Object { $_.name -notmatch 'vllm|safetensors|mlx|embed|rerank|image' } |
         Sort-Object pull_count -Descending | Select-Object -First 40 |
         ForEach-Object { [pscustomobject]@{ Title = "ai/$($_.name)"; Detail = [string]::Format([cultureinfo]::InvariantCulture, '{0:N0} downloads', $_.pull_count); Value = $_.name } })
     Send 'results' @{ Term = $term; Items = $found }
+
+    # Recommends the three most downloaded general models that have a comfortable version: 1 GB to a quarter of the memory
+    $count = 0
+    $special = 'guard|ocr|function|translate|docling|decider|jev|medgemma|llmman|diffusion|flux|audio|omni'
+    $general = @($found.Value | Where-Object { $_ -and $_ -notmatch $special } | Select-Object -First 10)
+    foreach ($repo in $general) {
+        try { $best = Get-Version $repo $memory | Where-Object Badge -eq 'Visible' } catch { break }
+        if ($best -and $best.Size -ge 1GB) { $count++; Send 'recommended' @{ Term = $term; Repo = $repo } }
+        if ($count -eq 3) { break }
+    }
 }
 
-# Only keeps GGUF versions (llama.cpp) that fit in half of the memory of this PC
 $loadTags = {
     param($repo, $memory)
-    $tags = @((Invoke-RestMethod "https://hub.docker.com/v2/namespaces/ai/repositories/$repo/tags?page_size=100" -TimeoutSec 20).results |
-        Where-Object { $_.name -notmatch 'safetensors|mlx|vllm|latest|nvfp4|mxfp8|mtp|f16|iq\d|_XL' -and $_.full_size -gt 0 -and $_.full_size -le ($memory / 2) } |
-        Sort-Object full_size, { $_.name.Length } | Group-Object full_size | ForEach-Object { $_.Group[0] } | Sort-Object full_size |
-        ForEach-Object { [pscustomobject]@{ Title = $_.name; Detail = [string]::Format([cultureinfo]::InvariantCulture, '{0:N1} GB', $_.full_size / 1GB); Value = "ai/${repo}:$($_.name)" } })
-    Send 'tags' @{ Repo = $repo; Items = $tags }
+    Send 'tags' @{ Repo = $repo; Items = @(Get-Version $repo $memory) }
 }
-
 $pullModel = {
     param($name)
     $last = ''
@@ -480,6 +522,7 @@ function Add-Logo([object[]]$Items) {
             }
             $image = $logos[$file]
         }
+        if (-not $item.PSObject.Properties['Badge']) { $item | Add-Member -NotePropertyName Badge -NotePropertyValue 'Collapsed' }
         $item | Add-Member -Force -NotePropertyMembers @{
             Logo = $image
             Glyph = if ($image) { '' } else { [string][char]0xE7B8 }
@@ -603,10 +646,11 @@ function Start-Search {
     $term = $ui.Term.Text.Trim()
     if ($term -match '^\w[\w.-]*/[\w./:-]+$') { Start-Download $term; return }
     if ($term -notmatch '^\w[\w .-]*$') { Set-Status 'Type a word made of letters and digits, such as qwen.' $true; return }
+    $state.Term = $term
     $ui.Results.ItemsSource = $null
     $ui.Tags.ItemsSource = $null
     Set-Status "Searching for $term$dots"
-    Start-Work $searchHub (, $term)
+    Start-Work $searchHub @($term, $state.Memory)
 }
 
 function Complete-Reply {
@@ -627,6 +671,9 @@ function Receive-Message($Message) {
             $wanted = if ($state.Select) { $state.Select } else { $state.Model }
             $state.Select = ''
             $list = @(Add-Logo $data.Models)
+            foreach ($item in $list) {  # same rule as the search: comfortable in the memory of this PC
+                if ($item.Detail -match ', ([\d.]+) GiB$' -and [double]$Matches[1] -ge 1 -and [double]$Matches[1] * 1GB -le $state.Memory / 4) { $item.Badge = 'Visible' }
+            }
             $ui.Models.ItemsSource = $list
             if ($list.Count -eq 0) { $ui.ChatTitle.Text = 'Add a model to start'; Show-View 'add'; Set-Status 'No model on this PC yet. Search for one to start.'; return }
             $pick = $list | Where-Object { $_.Value -eq $wanted -or $_.Value -like "${wanted}:*" } | Select-Object -First 1
@@ -638,6 +685,10 @@ function Receive-Message($Message) {
             $ui.Results.ItemsSource = @(Add-Logo $data.Items)
             if (@($data.Items).Count) { Set-Status 'Choose a model to see its versions.' }
             else { Set-Status "No model found for $($data.Term). Try a shorter word." $true }
+        }
+        'recommended' {
+            $item = @($ui.Results.ItemsSource) | Where-Object { $_.Value -eq $data.Repo } | Select-Object -First 1
+            if ($item -and $data.Term -eq $state.Term) { $item.Badge = 'Visible'; $ui.Results.Items.Refresh() }
         }
         'tags' {
             if ($data.Repo -ne $state.Repo) { return }
