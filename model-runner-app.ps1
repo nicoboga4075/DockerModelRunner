@@ -866,6 +866,10 @@ $companies = @(
     @('smollm|smolvlm', 'huggingface', 'Hugging Face'), @('seed-oss', 'bytedance', 'ByteDance'), @('stable-diffusion', 'stability', 'Stability AI'),
     @('snowflake|arctic', 'snowflake', 'Snowflake'), @('laguna', 'poolside', 'Poolside'), @('north-mini|command-?r|\baya', 'cohere', 'Cohere'),
     @('molmo|olmo', 'ai2', 'Ai2'), @('flux', 'bfl', 'Black Forest Labs'), @('\bclef', 'cloudflare', 'Cloudflare'), @('strands', 'aws', 'Amazon Web Services'))
+# Families that their designers keep online: a search in Docker finds nothing
+$onlineOnly = @(
+    @('claude|anthropic|\b(opus|sonnet|haiku|fable|mythos)\b', 'Claude', 'Anthropic'), @('gemini', 'Gemini', 'Google'),
+    @('chatgpt|^gpt-?\s?\d', 'ChatGPT', 'OpenAI'))
 $logos = @{}
 
 # Adds the logo of its designer to each model, or a plain box when the designer is not in the list
@@ -1305,8 +1309,15 @@ function Receive-Message($Message) {
             $ui.Results.ItemsSource = @(Add-Logo $data.Items)
             if (@($data.Items).Count) { Set-Status 'Choose a model to see its versions.' }
             else {
-                Set-Status "No model found for $($data.Term). Try a shorter word." 'missing'
-                Set-Note 'Results' "No model found for $($data.Term). Try a shorter word." 'missing'
+                $online = $onlineOnly | Where-Object { $data.Term -match $_[0] } | Select-Object -First 1
+                if ($online) {
+                    Set-Status "$($online[1]) cannot be downloaded: it runs only online." 'missing'
+                    Set-Note 'Results' "$($online[1]) runs only online, at $($online[2]). It cannot be downloaded, so Docker cannot run it on this PC.`n`nOpen LLM ranking to see its place, then choose Only for this PC to find models that you can download." 'missing'
+                }
+                else {
+                    Set-Status "No model found for $($data.Term). Try a shorter word." 'missing'
+                    Set-Note 'Results' "No model found for $($data.Term). Try a shorter word." 'missing'
+                }
             }
         }
         'recommended' {
