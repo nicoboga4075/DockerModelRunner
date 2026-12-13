@@ -4,7 +4,7 @@ A Windows desktop app to choose, download and chat with the local AI models of [
 
 This is a personal project. It is not made or endorsed by Docker.
 
-![The main window, with the models on the left and a conversation on the right](docs/screenshot.png)
+![The main window, with the models on the left and a conversation on the right](docs/chat.png)
 
 ## What it does
 
