@@ -67,20 +67,6 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         </GeometryDrawing>
       </DrawingImage.Drawing>
     </DrawingImage>
-    <DrawingImage x:Key="StatsLogo">
-      <DrawingImage.Drawing>
-        <DrawingGroup>
-          <GeometryDrawing Brush="#2563EB"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,128,128" RadiusX="24" RadiusY="24"/></GeometryDrawing.Geometry></GeometryDrawing>
-          <GeometryDrawing Brush="White">
-            <GeometryDrawing.Geometry>
-              <GeometryGroup>
-                <RectangleGeometry Rect="24,76,20,24" RadiusX="3" RadiusY="3"/><RectangleGeometry Rect="54,52,20,48" RadiusX="3" RadiusY="3"/><RectangleGeometry Rect="84,28,20,72" RadiusX="3" RadiusY="3"/>
-              </GeometryGroup>
-            </GeometryDrawing.Geometry>
-          </GeometryDrawing>
-        </DrawingGroup>
-      </DrawingImage.Drawing>
-    </DrawingImage>
 
     <Style x:Key="Icon" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
@@ -475,7 +461,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel>
         <Button x:Name="RankBack" Tag="&#xE72B;" DockPanel.Dock="Right" Content="Back" AutomationProperties.Name="Back from the ranking"/>
-        <Image Source="{StaticResource StatsLogo}" Width="28" Height="28" Margin="0,0,12,0"/>
+        <Image Source="{DynamicResource StatsLogo}" Width="28" Height="28" Margin="0,0,12,0"/>
         <TextBlock Text="LLM Stats ranking" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
       </DockPanel>
       <TextBlock x:Name="RankNote" Grid.Row="1" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,10"/>
@@ -485,7 +471,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <Button x:Name="RankFilter" Tag="&#xE7F8;" Content="Only for this PC" Margin="0,8,8,0" IsEnabled="False"/>
         <Button x:Name="RankSearch" Tag="&#xE721;" Content="Find in Docker" Margin="0,8,8,0" IsEnabled="False"/>
         <Button x:Name="RankSite" Margin="0,8,0,0" AutomationProperties.Name="Open llm-stats.com">
-          <StackPanel Orientation="Horizontal"><Image Source="{StaticResource StatsLogo}" Width="20" Height="20" Margin="0,0,9,0"/><TextBlock Text="llm-stats.com" VerticalAlignment="Center"/></StackPanel>
+          <StackPanel Orientation="Horizontal"><Image Source="{DynamicResource StatsLogo}" Width="20" Height="20" Margin="0,0,9,0"/><TextBlock Text="llm-stats.com" VerticalAlignment="Center"/></StackPanel>
         </Button>
       </WrapPanel>
     </Grid>
@@ -515,7 +501,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
               <StackPanel Orientation="Horizontal"><Image x:Name="HubLinkLogo" Width="20" Height="20" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Text="Docker Hub" VerticalAlignment="Center"/></StackPanel>
             </Button>
             <Button x:Name="StatsLink" Margin="0,8,0,0" AutomationProperties.Name="LLM Stats" ToolTip="Open this model on llm-stats.com, the source of the ranking">
-              <StackPanel Orientation="Horizontal"><Image Source="{StaticResource StatsLogo}" Width="20" Height="20" Margin="0,0,9,0"/><TextBlock Text="LLM Stats" VerticalAlignment="Center"/></StackPanel>
+              <StackPanel Orientation="Horizontal"><Image Source="{DynamicResource StatsLogo}" Width="20" Height="20" Margin="0,0,9,0"/><TextBlock Text="LLM Stats" VerticalAlignment="Center"/></StackPanel>
             </Button>
           </WrapPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -1483,6 +1469,8 @@ try {
     }
     $logo = Join-Path $assets 'logos\huggingface.png'
     if (Test-Path -LiteralPath $logo) { $ui.FaceLinkLogo.Source = New-Object Windows.Media.Imaging.BitmapImage (New-Object System.Uri $logo) }
+    $logo = Join-Path $assets 'logos\llm-stats.png'
+    if (Test-Path -LiteralPath $logo) { $window.Resources['StatsLogo'] = (New-Object Windows.Media.Imaging.BitmapImage (New-Object System.Uri $logo)).PSObject.BaseObject }  # WPF refuses the object as PowerShell wraps it
     # The .ico holds one sharp picture per size, so Windows never has to shrink a large one
     $icon = Join-Path $assets 'docker-desktop.ico'
     if (Test-Path -LiteralPath $icon) {

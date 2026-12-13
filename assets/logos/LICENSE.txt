@@ -1,3 +1,6 @@
+This license applies to tencent.png only, from LobeHub Icons (https://github.com/lobehub/lobe-icons).
+The other logos were provided by Logo.dev (https://logo.dev). All logos are trademarks of their owners.
+
 MIT License
 
 Copyright (c) 2023 LobeHub
