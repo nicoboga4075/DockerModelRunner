@@ -12,7 +12,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Docker Model Runner" Width="1060" Height="800" MinWidth="860" MinHeight="660"
+        Title="Docker Model Runner" Width="1060" Height="800" MinWidth="860" MinHeight="700"
         WindowStartupLocation="CenterScreen" Background="#0C1638" Foreground="#E8EEFF" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
   <Window.Resources>
@@ -24,6 +24,21 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
     <SolidColorBrush x:Key="Free" Color="#B9C8FA"/>
     <SolidColorBrush x:Key="Text" Color="#E8EEFF"/>
     <SolidColorBrush x:Key="Muted" Color="#A3B3DF"/>
+
+    <DrawingImage x:Key="StatsLogo">
+      <DrawingImage.Drawing>
+        <DrawingGroup>
+          <GeometryDrawing Brush="#2563EB"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,128,128" RadiusX="24" RadiusY="24"/></GeometryDrawing.Geometry></GeometryDrawing>
+          <GeometryDrawing Brush="White">
+            <GeometryDrawing.Geometry>
+              <GeometryGroup>
+                <RectangleGeometry Rect="24,76,20,24" RadiusX="3" RadiusY="3"/><RectangleGeometry Rect="54,52,20,48" RadiusX="3" RadiusY="3"/><RectangleGeometry Rect="84,28,20,72" RadiusX="3" RadiusY="3"/>
+              </GeometryGroup>
+            </GeometryDrawing.Geometry>
+          </GeometryDrawing>
+        </DrawingGroup>
+      </DrawingImage.Drawing>
+    </DrawingImage>
 
     <Style x:Key="Icon" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
@@ -194,6 +209,23 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         </StackPanel>
       </DockPanel>
     </DataTemplate>
+    <DataTemplate x:Key="RankItem">
+      <DockPanel>
+        <TextBlock Text="{Binding Rank}" Width="44" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Score}" FontSize="16" FontWeight="Medium" VerticalAlignment="Center" Margin="12,0,6,0"/>
+        <Grid Width="24" Height="24" Margin="0,0,12,0">
+          <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="19" Margin="0" HorizontalAlignment="Center"/>
+          <Image Source="{Binding Logo}" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Grid>
+        <StackPanel>
+          <WrapPanel>
+            <TextBlock Text="{Binding Name}" FontWeight="Medium" Margin="0,0,12,0"/>
+            <TextBlock Text="On this PC" Visibility="{Binding Here}" FontSize="12" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
+          </WrapPanel>
+          <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
+        </StackPanel>
+      </DockPanel>
+    </DataTemplate>
     <Style TargetType="ListBoxItem">
       <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -282,7 +314,10 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <DockPanel Margin="0,2,0,0"><TextBlock Style="{StaticResource Icon}" Text="&#xF2B7;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Language" Width="70" FontSize="12" FontWeight="Medium"/><TextBlock x:Name="PcLanguage" Text="&#x2026;" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
         </StackPanel>
       </StackPanel>
-      <Button x:Name="AddModel" Tag="&#xE710;" Grid.Row="3" Content="Add a model" Margin="16" IsEnabled="False"/>
+      <StackPanel Grid.Row="3" Margin="16,14,16,16">
+        <Button x:Name="AddModel" Tag="&#xE710;" Content="Add a model" IsEnabled="False"/>
+        <Button x:Name="OpenRanking" Tag="&#xE9D2;" Content="LLM ranking" Margin="0,8,0,0"/>
+      </StackPanel>
     </Grid>
 
     <Grid x:Name="ChatView" Grid.Row="1" Grid.Column="1">
@@ -346,6 +381,24 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       </StackPanel>
     </Grid>
 
+    <Grid x:Name="RankView" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="28,14,24,18">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel>
+        <Button x:Name="RankBack" Tag="&#xE72B;" DockPanel.Dock="Right" Content="Back" AutomationProperties.Name="Back from the ranking"/>
+        <Image Source="{StaticResource StatsLogo}" Width="28" Height="28" Margin="0,0,12,0"/>
+        <TextBlock Text="LLM Stats ranking" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TextBlock x:Name="RankNote" Grid.Row="1" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,10"/>
+      <ListBox x:Name="Ranks" Grid.Row="2" ItemTemplate="{StaticResource RankItem}" AutomationProperties.Name="Ranking"/>
+      <WrapPanel Grid.Row="3" Margin="0,6,0,0">
+        <Button x:Name="RankFilter" Tag="&#xE7F8;" Content="Only for this PC" Margin="0,8,8,0" IsEnabled="False"/>
+        <Button x:Name="RankSearch" Tag="&#xE721;" Content="Find in Docker" Margin="0,8,8,0" IsEnabled="False"/>
+        <Button x:Name="RankSite" Margin="0,8,0,0" AutomationProperties.Name="Open llm-stats.com">
+          <StackPanel Orientation="Horizontal"><Image Source="{StaticResource StatsLogo}" Width="20" Height="20" Margin="0,0,9,0"/><TextBlock Text="llm-stats.com" VerticalAlignment="Center"/></StackPanel>
+        </Button>
+      </WrapPanel>
+    </Grid>
+
     <Grid x:Name="InfoView" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="28,14,24,18">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
       <DockPanel Margin="0,0,0,16">
@@ -363,12 +416,15 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
             <TextBlock Style="{StaticResource Icon}" Text="&#xE946;"/>
             <TextBlock Text="About this model" FontWeight="SemiBold"/>
           </StackPanel>
-          <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <Button x:Name="FaceLink" Margin="0,0,8,0" IsEnabled="False" AutomationProperties.Name="Hugging Face" ToolTip="Open this model on Hugging Face">
+          <WrapPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+            <Button x:Name="FaceLink" Margin="0,8,8,0" IsEnabled="False" AutomationProperties.Name="Hugging Face" ToolTip="Open this model on Hugging Face">
               <StackPanel Orientation="Horizontal"><Image x:Name="FaceLinkLogo" Width="20" Height="20" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Text="Hugging Face" VerticalAlignment="Center"/></StackPanel>
             </Button>
-            <Button x:Name="HubLink" IsEnabled="False" AutomationProperties.Name="Docker Hub" ToolTip="Open this model on Docker Hub">
+            <Button x:Name="HubLink" Margin="0,8,8,0" IsEnabled="False" AutomationProperties.Name="Docker Hub" ToolTip="Open this model on Docker Hub">
               <StackPanel Orientation="Horizontal"><Image x:Name="HubLinkLogo" Width="20" Height="20" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Text="Docker Hub" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <Button x:Name="StatsLink" Margin="0,8,0,0" AutomationProperties.Name="LLM Stats" ToolTip="Open this model on llm-stats.com, the source of the ranking">
+              <StackPanel Orientation="Horizontal"><Image Source="{StaticResource StatsLogo}" Width="20" Height="20" Margin="0,0,9,0"/><TextBlock Text="LLM Stats" VerticalAlignment="Center"/></StackPanel>
             </Button>
           </WrapPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -450,11 +506,12 @@ $ui = @{}
 $queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
 $sync = [hashtable]::Synchronized(@{ Cancelled = $false; Source = $null; Response = $null })
 $jobs = New-Object System.Collections.ArrayList
-$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Testing = ''; Info = $null; Tests = @{} }
+$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Testing = ''; Info = $null; Tests = @{}; Ranking = @(); RankDate = ''; RankState = ''; RankFrom = 'chat'; RankFit = $false }
 $blocks = New-Object System.Collections.ArrayList
 $common = Join-Path $PSScriptRoot 'common.ps1'
 $dots = [string][char]0x2026
 $sync.Common = $common
+$rankFile = Join-Path $PSScriptRoot 'llm-stats.json'  # the last ranking, kept for the day
 $testsFile = Join-Path $PSScriptRoot 'model-tests.json'  # the results of the skill tests
 
 # ---------- Background work: never blocks the window, answers through the queue ----------
@@ -806,7 +863,8 @@ function Show-View([string]$Name) {
     $ui.ChatView.Visibility = if ($Name -eq 'chat') { 'Visible' } else { 'Collapsed' }
     $ui.AddView.Visibility = if ($Name -eq 'add') { 'Visible' } else { 'Collapsed' }
     $ui.InfoView.Visibility = if ($Name -eq 'info') { 'Visible' } else { 'Collapsed' }
-    switch ($Name) { 'add' { [void]$ui.Term.Focus() } 'chat' { [void]$ui.Prompt.Focus() } 'info' { [void]$ui.InfoBack.Focus() } }
+    $ui.RankView.Visibility = if ($Name -eq 'rank') { 'Visible' } else { 'Collapsed' }
+    switch ($Name) { 'rank' { [void]$ui.RankBack.Focus() } 'add' { [void]$ui.Term.Focus() } 'chat' { [void]$ui.Prompt.Focus() } 'info' { [void]$ui.InfoBack.Focus() } }
 }
 
 # The panel at the top of a new conversation: what to do, then the two keys to know
@@ -882,7 +940,8 @@ function Show-Details($Item, [string]$Model, [bool]$Installed, [string]$From) {
     $ui.InfoGlyph.Text = $Item.Glyph
     $ui.FaceLink.IsEnabled = $false
     $ui.HubLink.IsEnabled = $false
-    Show-Facts @{ 'Designed by' = $Item.Company } "Reading the model card$dots"
+    Get-Ranking
+    Show-Facts ([ordered]@{ 'Designed by' = $Item.Company }) "Reading the model card$dots"
     Show-Skills
     Show-View 'info'
     Update-Controls
@@ -890,8 +949,38 @@ function Show-Details($Item, [string]$Model, [bool]$Installed, [string]$From) {
 }
 
 function Show-Facts($Facts, [string]$Note) {
+    $state.Info.Facts = $Facts
+    $state.Info.Note = $Note
+    $ranked = if ($state.Ranking) { Find-Ranked $state.Ranking $state.Info.Model }
+    $state.Info.Ranked = $ranked
+    $total = $state.Ranking.Count
+    $Facts = [ordered]@{} + $Facts
+    $Facts['LLM Stats rank'] = if ($ranked -and $ranked.Rank -ne '-') { "$($ranked.Rank) of $total open models, score $($ranked.Score)" }
+        elseif ($state.RankState -eq 'failed') { 'Not available now' }
+        elseif (-not $state.Ranking) { "Reading$dots" }
+        elseif ($state.Info.Model -notmatch ':' -and -not $ranked) { 'Choose a version to see it' }
+        else { 'Not ranked' }
     $ui.Facts.ItemsSource = @($Facts.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Label = "$($_.Key)"; Text = "$($_.Value)"; Glyph = [string][char]$factIcons["$($_.Key)"] } })
     $ui.FactsNote.Text = $Note
+}
+
+# Asks for the ranking the first time it is needed, or again after a failure
+function Get-Ranking {
+    if ($state.RankState -in 'reading', 'done') { return }
+    $state.RankState = 'reading'
+    Start-Work 'ranking' $loadRanking (, $rankFile)
+}
+
+function Show-Ranking {
+    $here = @($ui.Models.ItemsSource | Where-Object { $_ } | ForEach-Object { (Find-Ranked $state.Ranking $_.Value).Id } | Where-Object { $_ })
+    foreach ($item in $state.Ranking) { $item.Here = if ($item.Id -in $here) { 'Visible' } else { 'Collapsed' } }
+    # About 0.6 byte per parameter in the usual Q4 versions, and the same limit as the search: half of the memory
+    $list = if ($state.RankFit) { $state.Ranking | Where-Object { $_.Parameters -gt 0 -and $_.Parameters * 0.6 -le $state.Memory / 2 } } else { $state.Ranking }
+    $ui.Ranks.ItemsSource = @($list)
+    $ui.RankFilter.Content = if ($state.RankFit) { 'Show all models' } else { 'Only for this PC' }
+    $ui.RankFilter.IsEnabled = [bool]$state.Ranking
+    $kind = if ($state.RankFit) { "$(@($list).Count) of the $($state.Ranking.Count) open models, small enough for this PC" } else { "$($state.Ranking.Count) open models" }
+    $ui.RankNote.Text = if ($state.Ranking) { "$kind, ordered by LLM Stats Score: the higher, the better. Source: llm-stats.com, read on $($state.RankDate)." } else { "Reading the ranking$dots" }
 }
 
 function Show-Skills {
@@ -1026,6 +1115,14 @@ function Receive-Message($Message) {
             $ui.HubLink.IsEnabled = [bool]$data.Links.Hub
             $ui.FaceLink.IsEnabled = [bool]$data.Links.Face
         }
+        'ranking' {
+            $state.Ranking = @(Add-Logo $data.Models)
+            foreach ($item in $state.Ranking) { $item | Add-Member -Force -NotePropertyName Here -NotePropertyValue 'Collapsed' }
+            $state.RankDate = $data.Date
+            $state.RankState = 'done'
+            Show-Ranking
+            if ($state.Info) { Show-Facts $state.Info.Facts $state.Info.Note }
+        }
         'testing' { if (-not $sync.StopTest) { Set-Status "$data$dots" } }
         'tested' {
             $state.Testing = ''
@@ -1061,6 +1158,12 @@ function Receive-Message($Message) {
                 'machine' { foreach ($name in 'Cpu', 'Gpu', 'System', 'Language') { $ui["Pc$name"].Text = 'Unknown' }; return }
                 'details' { $ui.FactsNote.Text = $data.Text }
                 'test' { $state.Testing = '' }
+                'ranking' {
+                    $state.RankState = 'failed'
+                    $ui.RankNote.Text = $data.Text
+                    if ($state.Info) { Show-Facts $state.Info.Facts $state.Info.Note }
+                    if ($ui.RankView.Visibility -ne 'Visible') { return }  # secondary information: no alarm on the other pages
+                }
                 'chat' { Complete-Reply; Add-Problem $data.Text $data.Kind }
                 'pull' { $state.Pulling = '' }
                 'search' { Set-Note 'Results' $data.Text $data.Kind }
@@ -1146,6 +1249,26 @@ try {
         $model = if ($version) { $version.Value } else { $item.Title }
         $installed = @($ui.Models.ItemsSource | ForEach-Object Value) -contains $model
         Show-Details $item $model $installed 'add'
+    })
+    $ui.OpenRanking.Add_Click({
+        if ($ui.RankView.Visibility -eq 'Visible') { return }
+        $state.RankFrom = if ($ui.AddView.Visibility -eq 'Visible') { 'add' } elseif ($ui.InfoView.Visibility -eq 'Visible') { 'info' } else { 'chat' }
+        Get-Ranking
+        Show-Ranking
+        Show-View 'rank'
+    })
+    $ui.RankBack.Add_Click({ Show-View $state.RankFrom })
+    $ui.RankFilter.Add_Click({ $state.RankFit = -not $state.RankFit; Show-Ranking })
+    $ui.Ranks.Add_SelectionChanged({ $ui.RankSearch.IsEnabled = $null -ne $ui.Ranks.SelectedItem -and $ui.AddModel.IsEnabled })
+    $ui.RankSearch.Add_Click({
+        $ui.Term.Text = [regex]::Match($ui.Ranks.SelectedItem.Id, '^[a-zA-Z]+').Value  # the family, such as gemma
+        Show-View 'add'
+        Start-Search
+    })
+    $ui.RankSite.Add_Click({ Start-Process 'https://llm-stats.com/leaderboards/open-llm-leaderboard' })
+    $ui.StatsLink.Add_Click({
+        $ranked = $state.Info.Ranked
+        Start-Process $(if ($ranked) { "https://llm-stats.com/models/$([uri]::EscapeDataString($ranked.Id))" } else { 'https://llm-stats.com/leaderboards/open-llm-leaderboard' })
     })
     $ui.InfoBack.Add_Click({ Show-View $state.Info.From })
     $ui.TestModel.Add_Click({ Switch-Test })

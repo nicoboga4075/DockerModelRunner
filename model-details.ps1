@@ -114,6 +114,7 @@ $loadDetails = {
 $factIcons = @{
     'Designed by' = 0xE77B; 'Parameters' = 0xE9E9; 'Context' = 0xE8F2; 'Compression' = 0xE7B8; 'Understands' = 0xE7B3; 'Languages' = 0xF2B7
     'Your language' = 0xE774; 'Uses tools' = 0xE90F; 'Knowledge until' = 0xE787; 'License' = 0xEB95
+    'LLM Stats rank' = 0xE9D2
 }
 # The skills, in the order of the window, with their icons
 $skills = [ordered]@{ Writing = 0xE70F; Code = 0xE943; Translation = 0xF2B7; Classification = 0xE8EC; Summary = 0xE7C3 }
@@ -218,4 +219,57 @@ $testModel = {
     }
     $speed = if ($speeds) { ($speeds | Measure-Object -Average).Average } else { 0 }
     Send 'tested' @{ Model = $model; Date = [DateTime]::Now.ToString('yyyy-MM-dd'); Speed = [Math]::Round($speed, 1); Skills = $scores }
+}
+
+# Reads the ranking of open models published by LLM Stats, at most once a day. Its terms of service allow the reuse
+# of this data as long as llm-stats.com is named as the source, with a link: keep both visible in the window.
+$loadRanking = {
+    param($file)
+    $saved = $null
+    if (Test-Path -LiteralPath $file) { try { $saved = [IO.File]::ReadAllText($file) | ConvertFrom-Json } catch { $saved = $null } }
+    $today = [DateTime]::Now.ToString('yyyy-MM-dd')
+    if (-not $saved -or $saved.Date -ne $today) {
+        try {
+            $answer = Invoke-WebRequest 'https://llm-stats.com/leaderboards/open-llm-leaderboard' -UseBasicParsing -TimeoutSec 30
+            $page = [Text.Encoding]::UTF8.GetString($answer.RawContentStream.ToArray()).Replace('\"', '"')
+            $models = @(foreach ($match in [regex]::Matches($page, '\{"model_id":"[^"]+","name":[^{}]*\}')) {
+                $model = $match.Value | ConvertFrom-Json
+                if ($model.license -in 'proprietary', 'unknown' -or -not $model.license) { continue }  # same list as the site
+                [pscustomobject]@{ Id = $model.model_id; Name = $model.name; Maker = $model.organization; Parameters = $model.params; Score = $model.index_general }
+            })
+            if ($models.Count -lt 50) { throw 'The page has changed' }
+            $saved = [pscustomobject]@{ Date = $today; Models = $models }
+            [IO.File]::WriteAllText($file, ($saved | ConvertTo-Json -Depth 4 -Compress))
+        }
+        catch { if (-not $saved) { throw 'The LLM Stats ranking cannot be read. Check your Internet connection, then try again.' } }  # otherwise the last one is shown, with its date
+    }
+    $rank = 0
+    $list = @(foreach ($model in $saved.Models) {
+        $rank++
+        $number = if ($null -ne $model.Score) { [string]::Format([cultureinfo]::InvariantCulture, '{0:0.0}', $model.Score) } else { '' }
+        $size = if ($model.Parameters -ge 1e9) { [string]::Format([cultureinfo]::InvariantCulture, '{0:#,0.#} B parameters', $model.Parameters / 1e9) } elseif ($model.Parameters) { "$([int]($model.Parameters / 1e6)) M parameters" } else { 'size not published' }
+        [pscustomobject]@{
+            Id = $model.Id; Title = $model.Id; Name = $model.Name; Maker = $model.Maker; Parameters = [double]$model.Parameters
+            Rank = if ($number) { "$rank" } else { '-' }; Score = if ($number) { $number } else { 'No score' }; Detail = "$($model.Maker), $size"
+        }
+    })
+    Send 'ranking' @{ Date = "$($saved.Date)"; Models = $list }
+}
+
+# Finds a Docker model, such as ai/gemma3:4B, in the ranking: same family and same size
+function Find-Ranked([object[]]$Ranking, [string]$Model) {
+    $path, $tag = $Model -split ':', 2
+    $repo = $path -replace '^.*/', '' -replace '-qat$|-GGUF$', ''
+    $name = '^' + ([regex]::Escape($repo) -replace '(?<=[a-zA-Z])(?=\d)', '[-_.]?')
+    $end = '([-_.](it|instruct|chat))?([-_.]v?[\d.]+)?$'
+    $size = [regex]::Match("$tag", '(?i)(?<![\w.])E?\d+(\.\d+)?[BM](?![a-z])').Value
+    if ($size) {
+        $found = $Ranking | Where-Object { $_.Id -match "$name[-_.]$([regex]::Escape($size))$end" } | Select-Object -First 1
+        if ($found) { return $found }
+    }
+    $found = $Ranking | Where-Object { $_.Id -match "$name([-_.](it|instruct|chat))?$" } | Select-Object -First 1
+    if ($found -and $size -match '^([\d.]+)B$' -and $found.Parameters) {  # the name has no size: the number of parameters must agree
+        if ([Math]::Abs($found.Parameters / 1e9 / [double]$Matches[1] - 1) -gt 0.25) { return }
+    }
+    return $found
 }
