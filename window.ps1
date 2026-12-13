@@ -3,6 +3,7 @@
 
 Add-Type -Namespace DockerShortcuts -Name Native -MemberDefinition @"
 [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+[DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int process);
 [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);
 [DllImport("user32.dll")] public static extern int GetSystemMetricsForDpi(int index, uint dpi);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr LoadImageW(IntPtr module, string name, uint type, int width, int height, uint flags);
@@ -24,4 +25,14 @@ function Set-SharpIcon($Window, [string]$Path) {
         $icon = [DockerShortcuts.Native]::LoadImageW([IntPtr]::Zero, $Path, 1, $size, $size, 0x10)
         if ($icon -ne [IntPtr]::Zero) { [void][DockerShortcuts.Native]::SendMessageW($handle, 0x80, [IntPtr]$kind.Which, $icon) }
     }
+}
+
+# Returns a signal for the first window of an application. If one is already open, asks it to come to the front and returns nothing.
+function Get-FirstWindowSignal([string]$Name) {
+    $first = $false
+    $signal = New-Object System.Threading.EventWaitHandle $false, 'AutoReset', "Local\DockerShortcuts.$Name", ([ref]$first)
+    if ($first) { return $signal }
+    [void][DockerShortcuts.Native]::AllowSetForegroundWindow(-1)
+    [void]$signal.Set()
+    $signal.Dispose()
 }
