@@ -845,13 +845,18 @@ function Update-Machine {
 # Who designed each family of models: the first pattern found in the name wins, so derived models come before their base
 $companies = @(
     @('deepseek', 'deepseek', 'DeepSeek'), @('claude', 'claude', 'Anthropic'), @('grok', 'xai', 'xAI'), @('minimax', 'minimax', 'MiniMax'), @('^hy\d|hunyuan', 'tencent', 'Tencent'), @('nemotron|cosmos', 'nvidia', 'NVIDIA'), @('d1-omni|lfm', 'liquid', 'Liquid AI'),
+    @('ernie', 'baidu', 'Baidu'), @('^step-?\d', 'stepfun', 'StepFun'), @('longcat', 'meituan', 'Meituan'), @('inkling', 'thinkingmachines', 'Thinking Machines Lab'),
+    @('^k2-horizon', 'ifm', 'Institute of Foundation Models'), @('^solar', 'upstage', 'Upstage'), @('^(ling|ring)-', 'inclusionai', 'InclusionAI'), @('sarvam', 'sarvam', 'Sarvam AI'),
+    @('^mercury', 'inception', 'Inception'), @('hermes', 'nous', 'Nous Research'), @('jamba', 'ai21', 'AI21 Labs'), @('exaone', 'lg', 'LG AI Research'), @('^swe-\d', 'cognition', 'Cognition'),
+    @('minicpm', 'openbmb', 'OpenBMB'), @('^particle', 'particle', 'Particle AI'), @('^u2$', 'unisound', 'Unisound'), @('^flint', 'recursive', 'Recursive'), @('^beam-', 'reflection', 'Reflection AI'),
+    @('sakana', 'sakana', 'Sakana AI'), @('^ember-', 'fireworks', 'Fireworks AI'), @('^jev$', 'typesafe', 'TypeSafe AI'), @('daisyrose', 'radixark', 'RadixArk'),
     @('mimo', 'xiaomi', 'Xiaomi'), @('pplx', 'perplexity', 'Perplexity'), @('tev1', 'together', 'Together AI'),
-    @('gemma|gemini', 'google', 'Google'), @('llama|muse', 'meta', 'Meta'), @('qwen|qwq|z-image', 'alibaba', 'Alibaba'),
-    @('mistral|ministral|magistral|devstral|mixtral', 'mistral', 'Mistral AI'), @('phi-?\d', 'microsoft', 'Microsoft'),
+    @('gemma|gemini', 'google', 'Google'), @('llama|muse', 'meta', 'Meta'), @('qwen|qwq|qvq|z-image', 'alibaba', 'Alibaba'),
+    @('mistral|ministral|magistral|devstral|codestral|shieldstral|mixtral|pixtral', 'mistral', 'Mistral AI'), @('phi-?\d|^mai-|^aion-', 'microsoft', 'Microsoft'),
     @('granite', 'ibm', 'IBM'), @('gpt|^o\d', 'openai', 'OpenAI'), @('glm', 'zai', 'Z.ai'), @('kimi', 'moonshot', 'Moonshot AI'),
-    @('smollm|smolvlm', 'huggingface', 'Hugging Face'), @('seed-oss', 'bytedance', 'ByteDance'), @('stable-diffusion', 'stability', 'Stability AI'),
-    @('snowflake|arctic', 'snowflake', 'Snowflake'), @('laguna', 'poolside', 'Poolside'), @('north-mini|command-?r|\baya', 'cohere', 'Cohere'),
-    @('molmo|olmo', 'ai2', 'Ai2'), @('flux', 'bfl', 'Black Forest Labs'), @('\bclef', 'cloudflare', 'Cloudflare'), @('strands', 'aws', 'Amazon Web Services'))
+    @('smollm|smolvlm', 'huggingface', 'Hugging Face'), @('seed-oss|^seed-\d', 'bytedance', 'ByteDance'), @('stable-diffusion', 'stability', 'Stability AI'),
+    @('snowflake|arctic', 'snowflake', 'Snowflake'), @('laguna', 'poolside', 'Poolside'), @('^north-mi|^command-|^(embed|parse)-v\d|\baya', 'cohere', 'Cohere'),
+    @('molmo|olmo', 'ai2', 'Ai2'), @('flux', 'bfl', 'Black Forest Labs'), @('\bclef', 'cloudflare', 'Cloudflare'), @('strands|^nova-|^ergo-', 'aws', 'Amazon Web Services'))
 # Families that their designers keep online: a search in Docker finds nothing
 $onlineOnly = @(
     @('claude|anthropic|\b(opus|sonnet|haiku|fable|mythos)\b', 'Claude', 'Anthropic'), @('gemini', 'Gemini', 'Google'),
