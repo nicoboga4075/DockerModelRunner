@@ -131,7 +131,7 @@ $loadDetails = {
 $factIcons = @{
     'Designed by' = 0xE77B; 'Parameters' = 0xE9E9; 'Context' = 0xE8F2; 'Compression' = 0xE7B8; 'Understands' = 0xE7B3; 'Languages' = 0xF2B7
     'Your language' = 0xE774; 'Uses tools' = 0xE90F; 'Knowledge until' = 0xE787; 'License' = 0xEB95
-    'LLM Stats rank' = 0xE9D2
+    'LLM Stats rank' = 0xE9D2; 'Last used' = 0xE823; 'This session' = 0xE916; 'In total' = 0xE9D9; 'With Claude' = 0xE753
 }
 # The skills, in the order of the window, with their icons
 $skills = [ordered]@{ Writing = 0xE70F; Code = 0xE943; Translation = 0xF2B7; Classification = 0xE8EC; Summary = 0xE7C3 }
@@ -214,6 +214,7 @@ $testModel = {
             $answer = Invoke-WebRequest 'http://localhost:12434/engines/v1/chat/completions' -Method Post -ContentType 'application/json' -Body $body -UseBasicParsing -TimeoutSec 300
             $reply = [Text.Encoding]::UTF8.GetString($answer.RawContentStream.ToArray()) | ConvertFrom-Json
             $text = ("$($reply.choices[0].message.content)" -replace '(?s)<think>.*?</think>', '').Trim()
+            if ($reply.usage) { Send 'usage' @{ Model = $model; In = [long]$reply.usage.prompt_tokens; Out = [long]$reply.usage.completion_tokens } }
             if ($reply.timings.predicted_n -ge 10) { $speeds += [double]$reply.timings.predicted_per_second }
         }
         catch {
@@ -238,24 +239,26 @@ $testModel = {
     Send 'tested' @{ Model = $model; Date = [DateTime]::Now.ToString('yyyy-MM-dd'); Speed = [Math]::Round($speed, 1); Skills = $scores }
 }
 
-# Reads the ranking of open models published by LLM Stats, at most once a day. Its terms of service allow the reuse
+# Reads the ranking of all models, open or not, published by LLM Stats, at most once a day. Its terms of service allow the reuse
 # of this data as long as llm-stats.com is named as the source, with a link: keep both visible in the window.
 $loadRanking = {
     param($file)
     $saved = $null
     if (Test-Path -LiteralPath $file) { try { $saved = [IO.File]::ReadAllText($file) | ConvertFrom-Json } catch { $saved = $null } }
     $today = [DateTime]::Now.ToString('yyyy-MM-dd')
-    if (-not $saved -or $saved.Date -ne $today) {
+    if (-not $saved -or $saved.Date -ne $today -or $saved.Format -ne 2) {
         try {
-            $answer = Invoke-WebRequest 'https://llm-stats.com/leaderboards/open-llm-leaderboard' -UseBasicParsing -TimeoutSec 30
+            $answer = Invoke-WebRequest 'https://llm-stats.com/leaderboards/llm-leaderboard' -UseBasicParsing -TimeoutSec 30
             $page = [Text.Encoding]::UTF8.GetString($answer.RawContentStream.ToArray()).Replace('\"', '"')
             $models = @(foreach ($match in [regex]::Matches($page, '\{"model_id":"[^"]+","name":[^{}]*\}')) {
                 $model = $match.Value | ConvertFrom-Json
-                if ($model.license -in 'proprietary', 'unknown' -or -not $model.license) { continue }  # same list as the site
-                [pscustomobject]@{ Id = $model.model_id; Name = $model.name; Maker = $model.organization; Parameters = $model.params; Score = $model.index_general }
+                [pscustomobject]@{
+                    Id = $model.model_id; Name = $model.name; Maker = $model.organization; Parameters = $model.params; Score = $model.index_general
+                    Closed = $model.license -eq 'proprietary'; PriceIn = $model.input_price; PriceOut = $model.output_price  # dollars per million tokens
+                }
             })
             if ($models.Count -lt 50) { throw 'The page has changed' }
-            $saved = [pscustomobject]@{ Date = $today; Models = $models }
+            $saved = [pscustomobject]@{ Format = 2; Date = $today; Models = $models }
             [IO.File]::WriteAllText($file, ($saved | ConvertTo-Json -Depth 4 -Compress))
         }
         catch { if (-not $saved) { throw 'The LLM Stats ranking cannot be read. Check your Internet connection, then try again.' } }  # otherwise the last one is shown, with its date
@@ -267,6 +270,7 @@ $loadRanking = {
         $size = if ($model.Parameters -ge 1e9) { [string]::Format([cultureinfo]::InvariantCulture, '{0:#,0.#} B parameters', $model.Parameters / 1e9) } elseif ($model.Parameters) { "$([int]($model.Parameters / 1e6)) M parameters" } else { 'size not published' }
         [pscustomobject]@{
             Id = $model.Id; Title = $model.Id; Name = $model.Name; Maker = $model.Maker; Parameters = [double]$model.Parameters
+            Closed = [bool]$model.Closed; Online = if ($model.Closed) { 'Visible' } else { 'Collapsed' }; PriceIn = $model.PriceIn; PriceOut = $model.PriceOut
             Rank = if ($number) { "$rank" } else { '-' }; Score = if ($number) { $number } else { 'No score' }; Detail = "$($model.Maker), $size"
         }
     })

@@ -198,6 +198,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           </WrapPanel>
           <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
           <TextBlock Text="{Binding Share}" Visibility="{Binding Shares}" FontSize="12" Foreground="{StaticResource Muted}"/>
+          <TextBlock Text="{Binding Used}" Visibility="{Binding UsedShown}" FontSize="12" Foreground="{StaticResource Muted}"/>
         </StackPanel>
       </DockPanel>
     </DataTemplate>
@@ -217,6 +218,13 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           <TextBlock Text="{Binding Share}" Visibility="{Binding Shares}" FontSize="12" Foreground="{StaticResource Muted}"/>
         </StackPanel>
       </DockPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="FactItem">
+    <DockPanel Margin="0,5">
+      <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="15" VerticalAlignment="Top" Margin="0,2,10,0"/>
+      <TextBlock Text="{Binding Label}" Width="112" FontSize="13" Foreground="{StaticResource Muted}"/>
+      <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"/>
+    </DockPanel>
     </DataTemplate>
     <DataTemplate x:Key="SkillItem">
       <DockPanel>
@@ -239,6 +247,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <StackPanel>
           <WrapPanel>
             <TextBlock Text="{Binding Title}" FontWeight="Medium" Margin="0,0,12,0"/>
+            <TextBlock Text="Online only" Visibility="{Binding Online}" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
             <TextBlock Text="On this PC" Visibility="{Binding Here}" FontSize="12" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
           </WrapPanel>
           <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
@@ -472,17 +481,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           </WrapPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="0,0,8,0">
-              <ItemsControl x:Name="Facts" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <DockPanel Margin="0,5">
-                      <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="15" VerticalAlignment="Top" Margin="0,2,10,0"/>
-                      <TextBlock Text="{Binding Label}" Width="112" FontSize="13" Foreground="{StaticResource Muted}"/>
-                      <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"/>
-                    </DockPanel>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <ItemsControl x:Name="Facts" Focusable="False" ItemTemplate="{StaticResource FactItem}"/>
               <TextBlock x:Name="FactsNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
             </StackPanel>
           </ScrollViewer>
@@ -520,6 +519,14 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
                 <TextBlock x:Name="SkillsIcon" Style="{StaticResource Icon}" FontSize="15" VerticalAlignment="Top" Margin="0,1,9,0"/>
                 <TextBlock x:Name="SkillsNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
               </DockPanel>
+              <StackPanel x:Name="UsageBox" Margin="0,10,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                  <TextBlock Style="{StaticResource Icon}" Text="&#xE9D9;"/>
+                  <TextBlock Text="Usage in this app" FontWeight="SemiBold"/>
+                  <TextBlock Text="free, online price in brackets" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </StackPanel>
+                <ItemsControl x:Name="Usage" Focusable="False" ItemTemplate="{StaticResource FactItem}"/>
+              </StackPanel>
             </StackPanel>
           </ScrollViewer>
         </DockPanel>
@@ -528,6 +535,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 
     <Border Grid.Row="2" Grid.ColumnSpan="2" Background="{StaticResource Deep}">
       <DockPanel Margin="18,0">
+        <TextBlock x:Name="Tokens" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" Margin="16,0,0,0" VerticalAlignment="Center"/>
         <TextBlock x:Name="StatusIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center"/>
         <TextBlock x:Name="Status" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
@@ -552,12 +560,13 @@ $ui = @{}
 $queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
 $sync = [hashtable]::Synchronized(@{ Cancelled = $false; Source = $null; Response = $null })
 $jobs = New-Object System.Collections.ArrayList
-$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Testing = ''; Info = $null; Tests = @{}; Ranking = @(); RankDate = ''; RankState = ''; RankFrom = 'chat'; RankFit = $false; SkillTerm = '' }
+$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Testing = ''; Info = $null; Tests = @{}; Ranking = @(); RankDate = ''; RankState = ''; RankFrom = 'chat'; RankFit = $false; SkillTerm = ''; Usage = @{}; Session = @{}; Quiet = $false }
 $blocks = New-Object System.Collections.ArrayList
 $common = Join-Path $PSScriptRoot 'common.ps1'
 $dots = [string][char]0x2026
 $sync.Common = $common
 $rankFile = Join-Path $PSScriptRoot 'llm-stats.json'  # the last ranking, kept for the day
+$usageFile = Join-Path $PSScriptRoot 'model-usage.json'  # tokens and last use of each model, counted by this app
 $testsFile = Join-Path $PSScriptRoot 'model-tests.json'  # the results of the skill tests
 
 # ---------- Background work: never blocks the window, answers through the queue ----------
@@ -663,8 +672,10 @@ $sendChat = {
     Add-Type -AssemblyName System.Net.Http
     $client = New-Object System.Net.Http.HttpClient
     $client.Timeout = [Threading.Timeout]::InfiniteTimeSpan
+    $usage = $null
+    $pieces = 0
     try {
-        $body = @{ model = $model; messages = @($history); stream = $true } | ConvertTo-Json -Depth 6 -Compress
+        $body = @{ model = $model; messages = @($history); stream = $true; stream_options = @{ include_usage = $true } } | ConvertTo-Json -Depth 6 -Compress
         $request = New-Object System.Net.Http.HttpRequestMessage ([System.Net.Http.HttpMethod]::Post), 'http://localhost:12434/engines/v1/chat/completions'
         $request.Content = New-Object System.Net.Http.StringContent $body, ([Text.Encoding]::UTF8), 'application/json'
         $response = $client.SendAsync($request, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead, $sync.Source.Token).GetAwaiter().GetResult()
@@ -673,7 +684,10 @@ $sendChat = {
         $reader = New-Object System.IO.StreamReader ($response.Content.ReadAsStreamAsync().Result), ([Text.Encoding]::UTF8)
         while (-not $sync.Cancelled -and $null -ne ($line = $reader.ReadLine())) {
             if (-not $line.StartsWith('data: ') -or $line -eq 'data: [DONE]') { continue }
-            $piece = ($line.Substring(6) | ConvertFrom-Json).choices
+            $chunk = $line.Substring(6) | ConvertFrom-Json
+            if ($chunk.usage) { $usage = @{ Model = $model; In = [long]$chunk.usage.prompt_tokens; Out = [long]$chunk.usage.completion_tokens } }
+            $piece = $chunk.choices
+            if ($piece -and ($piece[0].delta.content -or $piece[0].delta.reasoning_content)) { $pieces++ }
             if ($piece -and $piece[0].delta.content) { Send 'token' $piece[0].delta.content }
             elseif ($piece -and $piece[0].delta.reasoning_content) { Send 'thinking' $null }
         }
@@ -684,7 +698,12 @@ $sendChat = {
         elseif ($_.Exception.GetBaseException() -is [System.Net.Sockets.SocketException]) { throw 'The model cannot be reached. Check that Docker Desktop is open, with host-side TCP support turned on in its settings, under AI.' }
         else { throw }
     }
-    finally { $client.Dispose() }
+    finally {
+        $client.Dispose()
+        # A stopped answer has no official count: one piece is about one token, and a token is about four letters
+        if (-not $usage -and $pieces) { $usage = @{ Model = $model; In = [long](($history | ForEach-Object { $_.content.Length } | Measure-Object -Sum).Sum / 4); Out = [long]$pieces } }
+        if ($usage) { Send 'usage' $usage }
+    }
 }
 
 # ---------- Display ----------
@@ -770,11 +789,11 @@ function Update-Machine {
 }
 # Who designed each family of models: the first pattern found in the name wins, so derived models come before their base
 $companies = @(
-    @('deepseek', 'deepseek', 'DeepSeek'), @('nemotron|cosmos', 'nvidia', 'NVIDIA'), @('d1-omni|lfm', 'liquid', 'Liquid AI'),
+    @('deepseek', 'deepseek', 'DeepSeek'), @('claude', 'anthropic', 'Anthropic'), @('grok', 'xai', 'xAI'), @('minimax', 'minimax', 'MiniMax'), @('^hy\d|hunyuan', 'tencent', 'Tencent'), @('nemotron|cosmos', 'nvidia', 'NVIDIA'), @('d1-omni|lfm', 'liquid', 'Liquid AI'),
     @('mimo', 'xiaomi', 'Xiaomi'), @('pplx', 'perplexity', 'Perplexity'), @('tev1', 'together', 'Together AI'),
-    @('gemma', 'google', 'Google'), @('llama|muse', 'meta', 'Meta'), @('qwen|qwq|z-image', 'alibaba', 'Alibaba'),
+    @('gemma|gemini', 'google', 'Google'), @('llama|muse', 'meta', 'Meta'), @('qwen|qwq|z-image', 'alibaba', 'Alibaba'),
     @('mistral|ministral|magistral|devstral|mixtral', 'mistral', 'Mistral AI'), @('phi-?\d', 'microsoft', 'Microsoft'),
-    @('granite', 'ibm', 'IBM'), @('gpt-oss', 'openai', 'OpenAI'), @('glm', 'zai', 'Z.ai'), @('kimi', 'moonshot', 'Moonshot AI'),
+    @('granite', 'ibm', 'IBM'), @('gpt|^o\d', 'openai', 'OpenAI'), @('glm', 'zai', 'Z.ai'), @('kimi', 'moonshot', 'Moonshot AI'),
     @('smollm|smolvlm', 'huggingface', 'Hugging Face'), @('seed-oss', 'bytedance', 'ByteDance'), @('stable-diffusion', 'stability', 'Stability AI'),
     @('snowflake|arctic', 'snowflake', 'Snowflake'), @('laguna', 'poolside', 'Poolside'), @('north-mini|command-?r|\baya', 'cohere', 'Cohere'),
     @('molmo|olmo', 'ai2', 'Ai2'), @('flux', 'bfl', 'Black Forest Labs'), @('\bclef', 'cloudflare', 'Cloudflare'), @('strands', 'aws', 'Amazon Web Services'))
@@ -808,7 +827,7 @@ function Add-Logo([object[]]$Items) {
         $item | Add-Member -Force -NotePropertyMembers @{
             Logo = $image
             Glyph = if ($image) { '' } else { [string][char]0xE7B8 }
-            Shares = 'Collapsed'
+            Shares = 'Collapsed'; Used = ''; UsedShown = 'Collapsed'
             Publisher = if ($company) { $publishers[$company[1]] } else { '' }
             Company = if ($company) { $company[2] } else { 'Unknown designer' }
         }
@@ -990,6 +1009,7 @@ function Show-Details($Item, [string]$Model, [bool]$Installed, [string]$From) {
     Get-Ranking
     Show-Facts ([ordered]@{ 'Designed by' = $Item.Company }) "Reading the model card$dots"
     Show-Skills
+    Show-Usage
     Show-View 'info'
     Update-Controls
     Start-Work 'details' $loadDetails @($Model, $Installed, $Item.Publisher)
@@ -1002,7 +1022,7 @@ function Show-Facts($Facts, [string]$Note) {
     $state.Info.Ranked = $ranked
     $total = $state.Ranking.Count
     $Facts = [ordered]@{} + $Facts
-    $Facts['LLM Stats rank'] = if ($ranked -and $ranked.Rank -ne '-') { "$($ranked.Rank) of $total, score $($ranked.Score)" }
+    $Facts['LLM Stats rank'] = if ($ranked -and $ranked.Rank -ne '-') { "$($ranked.Rank) of $total, score $($ranked.Score)" }  # among all models, open or not
         elseif ($state.RankState -eq 'failed') { 'Not available now' }
         elseif (-not $state.Ranking) { "Reading$dots" }
         elseif ($state.Info.Model -notmatch ':' -and -not $ranked) { 'Choose a version to see it' }
@@ -1032,12 +1052,84 @@ function Show-Ranking {
     $here = @($ui.Models.ItemsSource | Where-Object { $_ } | ForEach-Object { (Find-Ranked $state.Ranking $_.Value).Id } | Where-Object { $_ })
     foreach ($item in $state.Ranking) { $item.Here = if ($item.Id -in $here) { 'Visible' } else { 'Collapsed' } }
     # About 0.6 byte per parameter in the usual Q4 versions, and the same limit as the search: half of the memory
-    $list = if ($state.RankFit) { $state.Ranking | Where-Object { $_.Parameters -gt 0 -and $_.Parameters * 0.6 -le $state.Memory / 2 } } else { $state.Ranking }
+    $list = if ($state.RankFit) { $state.Ranking | Where-Object { -not $_.Closed -and $_.Parameters -gt 0 -and $_.Parameters * 0.6 -le $state.Memory / 2 } } else { $state.Ranking }
     $ui.Ranks.ItemsSource = @($list)
     $ui.RankFilter.Content = if ($state.RankFit) { 'Show all models' } else { 'Only for this PC' }
     $ui.RankFilter.IsEnabled = [bool]$state.Ranking
-    $kind = if ($state.RankFit) { "$(@($list).Count) of the $($state.Ranking.Count) open models, small enough for this PC" } else { "$($state.Ranking.Count) open models" }
-    $ui.RankNote.Text = if ($state.Ranking) { "$kind, ordered by LLM Stats Score: the higher, the better. Source: llm-stats.com, read on $($state.RankDate)." } else { "Reading the ranking$dots" }
+    $kind = if ($state.RankFit) { "$(@($list).Count) of the $($state.Ranking.Count) models can run on this PC" } else { "$($state.Ranking.Count) models. Those marked Online only, such as Claude, cannot be downloaded" }
+    $ui.RankNote.Text = if ($state.Ranking) { "$kind. Ordered by LLM Stats Score: the higher, the better. Source: llm-stats.com, read on $($state.RankDate)." } else { "Reading the ranking$dots" }
+}
+
+function Read-Usage {
+    if (-not (Test-Path -LiteralPath $usageFile)) { return }
+    try {
+        foreach ($entry in (Get-Content -LiteralPath $usageFile -Raw | ConvertFrom-Json).PSObject.Properties) {
+            $state.Usage[$entry.Name] = @{ Last = "$($entry.Value.Last)"; In = [long]$entry.Value.In; Out = [long]$entry.Value.Out }
+        }
+    }
+    catch { Write-Verbose 'Unreadable counts: they start again from zero' }
+}
+
+function Add-Usage($Data) {
+    foreach ($counts in $state.Usage, $state.Session) {
+        if (-not $counts[$Data.Model]) { $counts[$Data.Model] = @{ Last = ''; In = [long]0; Out = [long]0 } }
+        $counts[$Data.Model].In += $Data.In
+        $counts[$Data.Model].Out += $Data.Out
+        $counts[$Data.Model].Last = [DateTime]::Now.ToString('yyyy-MM-dd HH:mm')
+    }
+    try { [IO.File]::WriteAllText($usageFile, ($state.Usage | ConvertTo-Json -Depth 3)) } catch { Write-Verbose 'The counts could not be saved this time' }
+    Show-Usage
+    Show-LastUse
+}
+
+function Get-LastUse([string]$Model) {
+    $last = $state.Usage[$Model].Last
+    if (-not $last) { return 'Not used yet' }
+    $day, $time = $last -split ' '
+    if ($day -eq [DateTime]::Now.ToString('yyyy-MM-dd')) { return "Today at $time" }
+    if ($day -eq [DateTime]::Now.AddDays(-1).ToString('yyyy-MM-dd')) { return "Yesterday at $time" }
+    return "$day at $time"
+}
+
+# The last use of each model in the list, without moving to another page
+function Show-LastUse {
+    foreach ($item in $ui.Models.ItemsSource) { $item.Used = "Last used: $((Get-LastUse $item.Value).ToLower())"; $item.UsedShown = 'Visible' }
+    $state.Quiet = $true
+    try { $ui.Models.Items.Refresh() } finally { $state.Quiet = $false }
+}
+
+# The price of some tokens with an online model, from the prices published by LLM Stats; nothing when unknown
+function Get-Worth($Count, $Ranked) {
+    if (-not $Count -or -not $Ranked -or $null -eq $Ranked.PriceIn -or $null -eq $Ranked.PriceOut) { return }
+    $dollars = ($Count.In * $Ranked.PriceIn + $Count.Out * $Ranked.PriceOut) / 1e6
+    if ($dollars -lt 0.0001) { return 'under $0.0001' }
+    return [string]::Format([cultureinfo]::InvariantCulture, $(if ($dollars -lt 0.1) { '${0:0.####}' } else { '${0:N2}' }), $dollars)
+}
+
+function Format-Count($Count, $Ranked) {
+    $text = [string]::Format([cultureinfo]::InvariantCulture, '{0:N0} tokens', [long]$(if ($Count) { $Count.In + $Count.Out } else { 0 }))
+    $worth = Get-Worth $Count $Ranked
+    if ($worth) { "$text ($worth)" } else { $text }
+}
+
+function Show-Usage {
+    $session = ($state.Session.Values | ForEach-Object { $_.In + $_.Out } | Measure-Object -Sum).Sum
+    $total = ($state.Usage.Values | ForEach-Object { $_.In + $_.Out } | Measure-Object -Sum).Sum
+    $ui.Tokens.Text = [string]::Format([cultureinfo]::InvariantCulture, 'Tokens: {0:N0} this session, {1:N0} in total', [long]$session, [long]$total)
+    if (-not $state.Info) { return }
+    $model = $state.Info.Model
+    $count = $state.Usage[$model]
+    $ui.UsageBox.Visibility = if ($state.Info.Installed -or $count) { 'Visible' } else { 'Collapsed' }
+    $ranked = $state.Info.Ranked
+    $opus = $state.Ranking | Where-Object Id -eq 'claude-opus-5-5' | Select-Object -First 1
+    $rows = [ordered]@{
+        'Last used' = Get-LastUse $model
+        'This session' = Format-Count $state.Session[$model] $ranked
+        'In total' = Format-Count $count $ranked
+    }
+    $worth = Get-Worth $count $opus
+    if ($worth) { $rows['With Claude'] = "$worth with $($opus.Name -replace '^Claude ', '')" }
+    $ui.Usage.ItemsSource = @($rows.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Label = $_.Key; Text = "$($_.Value)"; Glyph = [string][char]$factIcons[$_.Key] } })
 }
 
 function Show-Skills {
@@ -1125,6 +1217,7 @@ function Receive-Message($Message) {
                 if ($size -ge 1GB -and $size -le $state.Memory / 4) { $item.Badge = 'Visible' }
             }
             $ui.Models.ItemsSource = @(Add-Share $list)
+            Show-LastUse
             if ($list.Count -eq 0) { $ui.ChatTitle.Text = 'Add a model to start'; Show-View 'add'; Set-Status 'No model on this PC yet. Search for one to start.'; return }
             $pick = $list | Where-Object { $_.Value -eq $wanted -or $_.Value -like "${wanted}:*" } | Select-Object -First 1
             if (-not $pick) { $pick = $list[0] }
@@ -1182,13 +1275,14 @@ function Receive-Message($Message) {
                 Set-Note 'Found' "No skill found for $($data.Term). Try another word, such as a task: translation, writing or code review." 'missing'
             }
         }
+        'usage' { Add-Usage $data }
         'ranking' {
             $state.Ranking = @(Add-Logo $data.Models)
             foreach ($item in $state.Ranking) { $item.Title = $item.Name; $item | Add-Member -Force -NotePropertyName Here -NotePropertyValue 'Collapsed' }
             $state.RankDate = $data.Date
             $state.RankState = 'done'
             Show-Ranking
-            if ($state.Info) { Show-Facts $state.Info.Facts $state.Info.Note }
+            if ($state.Info) { Show-Facts $state.Info.Facts $state.Info.Note; Show-Usage }
         }
         'testing' { if (-not $sync.StopTest) { Set-Status "$data$dots" } }
         'tested' {
@@ -1311,10 +1405,12 @@ try {
     Initialize-Stack
     Update-Machine
     Read-Tests
+    Read-Usage
+    Show-Usage
 
     $ui.Models.Add_SelectionChanged({
         $item = $ui.Models.SelectedItem
-        if (-not $item) { return }
+        if (-not $item -or $state.Quiet) { return }
         $ui.ChatTitle.Text = $item.Title
         $ui.ChatLogo.Source = $item.Logo
         $ui.ChatGlyph.Text = $item.Glyph
@@ -1342,7 +1438,7 @@ try {
     })
     $ui.RankBack.Add_Click({ Show-View $state.RankFrom })
     $ui.RankFilter.Add_Click({ $state.RankFit = -not $state.RankFit; Show-Ranking })
-    $ui.Ranks.Add_SelectionChanged({ $ui.RankSearch.IsEnabled = $null -ne $ui.Ranks.SelectedItem -and $ui.AddModel.IsEnabled })
+    $ui.Ranks.Add_SelectionChanged({ $ui.RankSearch.IsEnabled = $ui.Ranks.SelectedItem -and -not $ui.Ranks.SelectedItem.Closed -and $ui.AddModel.IsEnabled })
     $ui.RankSearch.Add_Click({
         $ui.Term.Text = [regex]::Match($ui.Ranks.SelectedItem.Id, '^[a-zA-Z]+').Value  # the family, such as gemma
         Show-View 'add'
@@ -1363,10 +1459,10 @@ try {
         try { [Windows.Clipboard]::SetText($command); Set-Status "Copied: $command" }
         catch { Set-Status "The clipboard is busy. Type this command: $command" 'warning' }
     })
-    $ui.RankSite.Add_Click({ Start-Process 'https://llm-stats.com/leaderboards/open-llm-leaderboard' })
+    $ui.RankSite.Add_Click({ Start-Process 'https://llm-stats.com/leaderboards/llm-leaderboard' })
     $ui.StatsLink.Add_Click({
         $ranked = $state.Info.Ranked
-        Start-Process $(if ($ranked) { "https://llm-stats.com/models/$([uri]::EscapeDataString($ranked.Id))" } else { 'https://llm-stats.com/leaderboards/open-llm-leaderboard' })
+        Start-Process $(if ($ranked) { "https://llm-stats.com/models/$([uri]::EscapeDataString($ranked.Id))" } else { 'https://llm-stats.com/leaderboards/llm-leaderboard' })
     })
     $ui.InfoBack.Add_Click({ Show-View $state.Info.From })
     $ui.TestModel.Add_Click({ Switch-Test })
