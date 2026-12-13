@@ -20,6 +20,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
     <SolidColorBrush x:Key="PanelHover" Color="#1C2D69"/>
     <SolidColorBrush x:Key="Blue" Color="#1D63ED"/>
     <SolidColorBrush x:Key="Signal" Color="#4FD8EE"/>
+    <SolidColorBrush x:Key="Free" Color="#B9C8FA"/>
     <SolidColorBrush x:Key="Text" Color="#E8EEFF"/>
     <SolidColorBrush x:Key="Muted" Color="#A3B3DF"/>
 
@@ -212,28 +213,28 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           <TextBlock Style="{StaticResource Icon}" Text="&#xE950;"/>
           <TextBlock Text="Memory" FontWeight="Medium"/>
         </DockPanel>
-        <Grid Height="5" Margin="0,4,0,6">
+        <Grid Height="8" Margin="0,4,0,6">
           <Grid.ColumnDefinitions><ColumnDefinition x:Name="MemoryUsedPart"/><ColumnDefinition x:Name="MemoryFreePart"/><ColumnDefinition x:Name="MemoryHardwarePart"/></Grid.ColumnDefinitions>
           <Border Background="{StaticResource Blue}"/>
-          <Border Grid.Column="1" Background="#2A3A75"/>
+          <Border Grid.Column="1" Background="{StaticResource Free}"/>
           <Border Grid.Column="2" Background="#FFB454"/>
         </Grid>
         <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="{StaticResource Blue}"/><TextBlock x:Name="MemoryUsedText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
-        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="#2A3A75"/><TextBlock x:Name="MemoryFreeText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
+        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="{StaticResource Free}"/><TextBlock x:Name="MemoryFreeText" FontSize="12" FontWeight="Medium" Foreground="{StaticResource Text}"/></DockPanel>
         <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="#FFB454"/><TextBlock x:Name="MemoryHardwareText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
         <DockPanel Margin="0,12,0,0">
           <TextBlock x:Name="DiskTotal" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
           <TextBlock Style="{StaticResource Icon}" Text="&#xEDA2;"/>
           <TextBlock Text="Disk" FontWeight="Medium"/>
         </DockPanel>
-        <Grid Height="5" Margin="0,4,0,6">
+        <Grid Height="8" Margin="0,4,0,6">
           <Grid.ColumnDefinitions><ColumnDefinition x:Name="DiskUsedPart"/><ColumnDefinition x:Name="DiskFreePart"/><ColumnDefinition x:Name="DiskWindowsPart"/></Grid.ColumnDefinitions>
           <Border Background="{StaticResource Blue}"/>
-          <Border Grid.Column="1" Background="#2A3A75"/>
+          <Border Grid.Column="1" Background="{StaticResource Free}"/>
           <Border Grid.Column="2" Background="#FFB454"/>
         </Grid>
         <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="{StaticResource Blue}"/><TextBlock x:Name="DiskUsedText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
-        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="#2A3A75"/><TextBlock x:Name="DiskFreeText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
+        <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="{StaticResource Free}"/><TextBlock x:Name="DiskFreeText" FontSize="12" FontWeight="Medium" Foreground="{StaticResource Text}"/></DockPanel>
         <DockPanel x:Name="DiskWindowsLine" Visibility="Collapsed"><Border Width="9" Height="9" Margin="0,0,8,0" Background="#FFB454"/><TextBlock x:Name="DiskWindowsText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
       </StackPanel>
       <Button x:Name="AddModel" Tag="&#xE710;" Grid.Row="3" Content="Add a model" Margin="16" IsEnabled="False"/>
