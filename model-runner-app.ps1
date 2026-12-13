@@ -282,6 +282,14 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           <TextBlock Style="{StaticResource Icon}" Text="&#xE7F8;"/>
           <TextBlock Text="Versions that fit this PC" FontWeight="SemiBold"/>
         </StackPanel>
+        <StackPanel x:Name="ResultsNote" Grid.Row="1" Margin="16,26,16,0" Visibility="Collapsed">
+          <TextBlock x:Name="ResultsNoteIcon" Style="{StaticResource Icon}" FontSize="30" Foreground="#FFB4A8" Margin="0,0,0,10" HorizontalAlignment="Left"/>
+          <TextBlock x:Name="ResultsNoteText" TextWrapping="Wrap"/>
+        </StackPanel>
+        <StackPanel x:Name="TagsNote" Grid.Row="1" Grid.Column="2" Margin="16,26,16,0" Visibility="Collapsed">
+          <TextBlock x:Name="TagsNoteIcon" Style="{StaticResource Icon}" FontSize="30" Foreground="#FFB4A8" Margin="0,0,0,10" HorizontalAlignment="Left"/>
+          <TextBlock x:Name="TagsNoteText" TextWrapping="Wrap"/>
+        </StackPanel>
         <ListBox x:Name="Results" Grid.Row="1" ItemTemplate="{StaticResource ModelItem}" AutomationProperties.Name="Results"/>
         <ListBox x:Name="Tags" Grid.Row="1" Grid.Column="2" ItemTemplate="{StaticResource VersionItem}" AutomationProperties.Name="Versions"/>
       </Grid>
@@ -318,6 +326,7 @@ $state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = '
 $blocks = New-Object System.Collections.ArrayList
 $common = Join-Path $PSScriptRoot 'common.ps1'
 $dots = [string][char]0x2026
+$sync.Common = $common
 
 # ---------- Background work: never blocks the window, answers through the queue ----------
 
@@ -340,7 +349,7 @@ $getVersions = {
     $versions | Sort-Object { $_.Badge -ne 'Visible' }, Size  # the recommended one comes first
 }
 
-function Start-Work([scriptblock]$Code, [object[]]$Arguments) {
+function Start-Work([string]$Name, [scriptblock]$Code, [object[]]$Arguments) {
     $ps = [powershell]::Create()
     $wrapper = @"
 param(`$queue, `$sync, `$arguments)
@@ -348,15 +357,14 @@ param(`$queue, `$sync, `$arguments)
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 function Send(`$type, `$data) { `$queue.Enqueue(@{ Type = `$type; Data = `$data }) }
 function Get-Version { $getVersions }
-try { & { $Code } @arguments } catch { Send 'error' `$_.Exception.GetBaseException().Message }
+. `$sync.Common
+try { & { $Code } @arguments } catch { `$problem = Resolve-Problem `$_; `$problem.Name = '$Name'; Send 'error' `$problem }
 "@
     [void]$ps.AddScript($wrapper).AddArgument($queue).AddArgument($sync).AddArgument($Arguments)
     [void]$jobs.Add(@{ Shell = $ps; Handle = $ps.BeginInvoke() })
 }
 
 $loadModels = {
-    param($common)
-    . $common
     Start-DockerEngine
     $json = docker model ls --json | Out-String
     if ($LASTEXITCODE -ne 0) { throw 'Docker Model Runner is not responding. Turn it on in the Docker Desktop settings, under AI.' }
@@ -409,7 +417,12 @@ $pullModel = {
         $line = ("$_" -split "`r" | Where-Object { $_.Trim() } | Select-Object -Last 1) -replace '\x1b\[[0-9;?]*[A-Za-z]', ''
         if ($line) { $last = $line.Trim(); Send 'progress' $last }
     }
-    if ($LASTEXITCODE -ne 0) { throw "Could not download $name. Check the name and your free disk space. $last" }
+    if ($LASTEXITCODE -ne 0) {
+        if ($last -match 'no space|not enough space') { throw "The disk is full: $name was not downloaded. Free some space, then try again." }
+        if ($last -match 'does not exist|not found|access denied') { throw "$name does not exist. Check the name, then try again." }
+        if ($last -match 'no such host|dial tcp|timeout|connection') { throw "$name was not downloaded. Check your Internet connection, then try again." }
+        throw "$name could not be downloaded. $(if ($last.Length -gt 160) { $last.Substring(0, 160) } else { $last })"
+    }
     Send 'pulled' $name
 }
 
@@ -436,7 +449,7 @@ $sendChat = {
     }
     catch {
         if ($sync.Cancelled) { Send 'done' $null }
-        elseif ($_.Exception.GetBaseException() -is [System.Net.Sockets.SocketException]) { throw 'Cannot reach the models on port 12434. Turn on host-side TCP support in the Docker Desktop settings, under AI.' }
+        elseif ($_.Exception.GetBaseException() -is [System.Net.Sockets.SocketException]) { throw 'The model cannot be reached. Check that Docker Desktop is open, with host-side TCP support turned on in its settings, under AI.' }
         else { throw }
     }
     finally { $client.Dispose() }
@@ -444,16 +457,47 @@ $sendChat = {
 
 # ---------- Display ----------
 
-function Set-Status([string]$Text, [bool]$Failed = $false) {
+# $Problem is empty when all is well, or the kind of problem: docker, network, disk, wait, missing or warning
+function Set-Status([string]$Text, [string]$Problem = '') {
+    $kind = if ($Problem) { $Problem } elseif ($Text -eq 'Ready') { 'ok' } elseif ($Text -like 'Download*') { 'download' } elseif ($Text.Contains($dots)) { 'busy' } else { 'info' }
     $ui.Status.Text = $Text
-    $ready = $Text -eq 'Ready'
-    $ui.Status.Foreground = if ($Failed) { '#FFB4A8' } elseif ($ready) { '#5FE39A' } else { '#A3B3DF' }
-    # Warning, check mark, download, work in progress, or information
-    $ui.StatusIcon.Text = [string][char]$(if ($Failed) { 0xE7BA } elseif ($ready) { 0xE73E } elseif ($Text -like 'Download*') { 0xE896 } elseif ($Text.Contains($dots)) { 0xE895 } else { 0xE946 })
+    $ui.Status.ToolTip = $Text
+    $ui.Status.Foreground = if ($Problem) { '#FFB4A8' } elseif ($kind -eq 'ok') { '#5FE39A' } else { '#A3B3DF' }
+    $ui.StatusIcon.Text = Get-StatusGlyph $kind
     $ui.StatusIcon.Foreground = $ui.Status.Foreground
-
 }
 
+# Explains in an empty list why there is nothing to see; without text, hides the explanation
+function Set-Note([string]$List, [string]$Text = '', [string]$Problem = '') {
+    $ui["${List}Note"].Visibility = if ($Text) { 'Visible' } else { 'Collapsed' }
+    $ui["${List}NoteIcon"].Text = Get-StatusGlyph $Problem
+    $ui["${List}NoteText"].Text = $Text
+}
+
+# Shows a problem in the conversation, with a button to try again when that can help
+function Add-Problem([string]$Text, [string]$Problem, [scriptblock]$Retry) {
+    $row = New-Object Windows.Controls.DockPanel
+    $row.Margin = '0,6,40,14'; $row.MaxWidth = 640; $row.HorizontalAlignment = 'Left'
+    $icon = New-Object Windows.Controls.TextBlock
+    $icon.Style = $window.FindResource('Icon')
+    $icon.Text = Get-StatusGlyph $Problem
+    $icon.Foreground = '#FFB4A8'; $icon.FontSize = 20; $icon.Margin = '0,1,12,0'; $icon.VerticalAlignment = 'Top'
+    $words = New-Object Windows.Controls.TextBlock
+    $words.Text = $Text; $words.TextWrapping = 'Wrap'; $words.Foreground = '#FFB4A8'
+    $column = New-Object Windows.Controls.StackPanel
+    [void]$column.Children.Add($words)
+    if ($Retry) {
+        $button = New-Object Windows.Controls.Button
+        $button.Tag = [string][char]0xE72C; $button.Content = 'Try again'
+        $button.HorizontalAlignment = 'Left'; $button.Margin = '0,14,0,0'
+        $button.Add_Click($Retry)
+        [void]$column.Children.Add($button)
+    }
+    [void]$row.Children.Add($icon)
+    [void]$row.Children.Add($column)
+    [void]$ui.Messages.Children.Add($row)
+    $ui.Scroll.ScrollToEnd()
+}
 # Draws one gauge: each part is @(name, bytes, label), and the parts add up to the total
 function Set-Gauge([string]$Gauge, [object[]]$Parts) {
     $total = ($Parts | ForEach-Object { $_[1] } | Measure-Object -Sum).Sum
@@ -511,14 +555,18 @@ function Add-Logo([object[]]$Items) {
         $image = $null
         if ($company) {
             $file = Join-Path $PSScriptRoot "assets\logos\$($company[1]).png"
-            if (-not $logos[$file] -and (Test-Path -LiteralPath $file)) {
-                $picture = New-Object Windows.Media.Imaging.BitmapImage
-                $picture.BeginInit()
-                $picture.UriSource = New-Object System.Uri $file
-                $picture.DecodePixelWidth = 96
-                $picture.CacheOption = 'OnLoad'
-                $picture.EndInit()
-                $logos[$file] = $picture
+            if (-not $logos.ContainsKey($file)) {
+                $logos[$file] = $null
+                try {
+                    $picture = New-Object Windows.Media.Imaging.BitmapImage
+                    $picture.BeginInit()
+                    $picture.UriSource = New-Object System.Uri $file
+                    $picture.DecodePixelWidth = 96
+                    $picture.CacheOption = 'OnLoad'
+                    $picture.EndInit()
+                    $logos[$file] = $picture
+                }
+                catch { Write-Verbose "No logo: $file" }  # missing or damaged picture: the plain box is shown instead
             }
             $image = $logos[$file]
         }
@@ -631,31 +679,36 @@ function Send-Prompt {
     $sync.Source = New-Object System.Threading.CancellationTokenSource
     Set-Status "$($state.Model) is getting ready$dots"
     Update-Controls
-    Start-Work $sendChat @($state.Model, $state.History)
+    Start-Work 'chat' $sendChat @($state.Model, $state.History)
 }
 
 function Start-Download([string]$Name) {
-    if ($state.Pulling) { Set-Status "Wait for $($state.Pulling) to finish downloading." $true; return }
+    if ($state.Pulling) { Set-Status "Wait for $($state.Pulling) to finish downloading." 'wait'; return }
     $state.Pulling = $Name
     Set-Status "Downloading $Name$dots"
     Update-Controls
-    Start-Work $pullModel (, $Name)
+    Start-Work 'pull' $pullModel (, $Name)
 }
 
 function Start-Search {
     $term = $ui.Term.Text.Trim()
     if ($term -match '^\w[\w.-]*/[\w./:-]+$') { Start-Download $term; return }
-    if ($term -notmatch '^\w[\w .-]*$') { Set-Status 'Type a word made of letters and digits, such as qwen.' $true; return }
+    if ($term -notmatch '^\w[\w .-]*$') { Set-Status 'Type a word made of letters and digits, such as qwen.' 'warning'; return }
     $state.Term = $term
     $ui.Results.ItemsSource = $null
     $ui.Tags.ItemsSource = $null
+    Set-Note 'Results'
+    Set-Note 'Tags'
     Set-Status "Searching for $term$dots"
-    Start-Work $searchHub @($term, $state.Memory)
+    Start-Work 'search' $searchHub @($term, $state.Memory)
 }
 
 function Complete-Reply {
     if ($state.Reply -and $state.Reply.Text) { $state.History += @{ role = 'assistant'; content = $state.Reply.Text } }
-    elseif ($state.History.Count) { $state.History = @($state.History | Select-Object -SkipLast 1) }
+    elseif ($state.History.Count) {
+        $state.History = @($state.History | Select-Object -SkipLast 1)
+        if ($state.Reply) { $ui.Messages.Children.Remove($state.Reply.Parent) }  # no empty answer
+    }
     $state.Reply = $null
     $state.Busy = $false
     Update-Controls
@@ -684,7 +737,10 @@ function Receive-Message($Message) {
         'results' {
             $ui.Results.ItemsSource = @(Add-Logo $data.Items)
             if (@($data.Items).Count) { Set-Status 'Choose a model to see its versions.' }
-            else { Set-Status "No model found for $($data.Term). Try a shorter word." $true }
+            else {
+                Set-Status "No model found for $($data.Term). Try a shorter word." 'missing'
+                Set-Note 'Results' "No model found for $($data.Term). Try a shorter word." 'missing'
+            }
         }
         'recommended' {
             $item = @($ui.Results.ItemsSource) | Where-Object { $_.Value -eq $data.Repo } | Select-Object -First 1
@@ -694,7 +750,10 @@ function Receive-Message($Message) {
             if ($data.Repo -ne $state.Repo) { return }
             $ui.Tags.ItemsSource = @($data.Items)
             if (@($data.Items).Count) { Set-Status 'Choose a version. Larger ones answer better but more slowly.' }
-            else { Set-Status "No version of ai/$($data.Repo) fits in the memory of this PC." $true }
+            else {
+                Set-Status "No version of ai/$($data.Repo) fits in the memory of this PC." 'warning'
+                Set-Note 'Tags' 'All versions are too large for the memory of this PC. Choose another model.' 'warning'
+            }
         }
         'disk' { $state.DiskSize = $data; Update-Machine }
         'progress' { Set-Status "Downloading $($state.Pulling): $data" }
@@ -703,7 +762,7 @@ function Receive-Message($Message) {
             if (-not $state.Busy) { $state.Select = $data; Show-View 'chat' }
             Set-Status "$data is downloaded."
             Update-Controls
-            Start-Work $loadModels (, $common)
+            Start-Work 'models' $loadModels @()
         }
         'thinking' { Set-Status "$($state.Model) is thinking$dots" }
         'token' {
@@ -715,12 +774,34 @@ function Receive-Message($Message) {
         }
         'done' { Complete-Reply; Set-Status 'Ready' }
         'error' {
-            if ($state.Busy) { Complete-Reply }
-            $state.Pulling = ''
-            Set-Status $data $true
+            switch ($data.Name) {
+                'disk' { return }  # the gauge simply keeps two parts
+                'chat' { Complete-Reply; Add-Problem $data.Text $data.Kind }
+                'pull' { $state.Pulling = '' }
+                'search' { Set-Note 'Results' $data.Text $data.Kind }
+                'tags' { Set-Note 'Tags' $data.Text $data.Kind }
+                'models' {
+                    if (-not $state.Model) {
+                        $ui.ChatTitle.Text = 'No connection to Docker'
+                        $ui.ChatLogo.Source = $null
+                        $ui.ChatGlyph.Text = Get-StatusGlyph 'docker'
+                        $ui.Messages.Children.Clear()
+                        Add-Problem $data.Text $data.Kind { Connect-Docker }
+                    }
+                }
+            }
+            Set-Status $data.Text $data.Kind
             Update-Controls
         }
     }
+}
+
+function Connect-Docker {
+    $ui.Messages.Children.Clear()
+    $ui.ChatTitle.Text = 'Choose a model'
+    $ui.ChatGlyph.Text = [string][char]0xE7B8
+    Set-Status "Connecting to Docker$dots This can take a minute if Docker Desktop is closed."
+    Start-Work 'models' $loadModels @()
 }
 
 # ---------- Start ----------
@@ -775,8 +856,9 @@ try {
         if (-not $item) { return }
         $state.Repo = $item.Value
         $ui.Tags.ItemsSource = $null
+        Set-Note 'Tags'
         Set-Status "Loading the versions of $($item.Title)$dots"
-        Start-Work $loadTags @($item.Value, $state.Memory)
+        Start-Work 'tags' $loadTags @($item.Value, $state.Memory)
     })
     $ui.Tags.Add_SelectionChanged({ Update-Controls })
     $ui.Download.Add_Click({ if ($ui.Tags.SelectedItem) { Start-Download $ui.Tags.SelectedItem.Value } })
@@ -803,10 +885,9 @@ try {
     $gauge.Add_Tick({ Update-Machine })
     $gauge.Start()
     $window.Add_ContentRendered({
-        Set-Status "Connecting to Docker$dots This can take a minute if Docker Desktop is closed."
         $timer.Start()
-        Start-Work $measureDisk @()
-        Start-Work $loadModels (, $common)
+        Start-Work 'disk' $measureDisk @()
+        Connect-Docker
     })
     $window.Add_Closing({
         if ($state.Pulling) {

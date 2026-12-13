@@ -36,3 +36,21 @@ function Get-FirstWindowSignal([string]$Name) {
     [void]$signal.Set()
     $signal.Dispose()
 }
+
+# The same icon for the same situation in every window
+function Get-StatusGlyph([string]$Kind) {
+    $code = switch ($Kind) {
+        'ok' { 0xE73E }        # check mark
+        'busy' { 0xE895 }      # arrows
+        'download' { 0xE896 }  # down arrow
+        'info' { 0xE946 }      # i in a circle
+        'stopped' { 0xE71A }   # square
+        'docker' { 0xEA39 }    # cross in a circle
+        'network' { 0xF384 }   # globe, crossed out
+        'disk' { 0xEDA2 }      # hard disk
+        'wait' { 0xE916 }      # stopwatch
+        'missing' { 0xE721 }   # magnifying glass
+        default { 0xE7BA }     # warning triangle
+    }
+    return [string][char]$code
+}
