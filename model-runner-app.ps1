@@ -844,7 +844,7 @@ function Update-Machine {
 }
 # Who designed each family of models: the first pattern found in the name wins, so derived models come before their base
 $companies = @(
-    @('deepseek', 'deepseek', 'DeepSeek'), @('claude', 'anthropic', 'Anthropic'), @('grok', 'xai', 'xAI'), @('minimax', 'minimax', 'MiniMax'), @('^hy\d|hunyuan', 'tencent', 'Tencent'), @('nemotron|cosmos', 'nvidia', 'NVIDIA'), @('d1-omni|lfm', 'liquid', 'Liquid AI'),
+    @('deepseek', 'deepseek', 'DeepSeek'), @('claude', 'claude', 'Anthropic'), @('grok', 'xai', 'xAI'), @('minimax', 'minimax', 'MiniMax'), @('^hy\d|hunyuan', 'tencent', 'Tencent'), @('nemotron|cosmos', 'nvidia', 'NVIDIA'), @('d1-omni|lfm', 'liquid', 'Liquid AI'),
     @('mimo', 'xiaomi', 'Xiaomi'), @('pplx', 'perplexity', 'Perplexity'), @('tev1', 'together', 'Together AI'),
     @('gemma|gemini', 'google', 'Google'), @('llama|muse', 'meta', 'Meta'), @('qwen|qwq|z-image', 'alibaba', 'Alibaba'),
     @('mistral|ministral|magistral|devstral|mixtral', 'mistral', 'Mistral AI'), @('phi-?\d', 'microsoft', 'Microsoft'),
