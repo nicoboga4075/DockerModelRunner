@@ -46,11 +46,12 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           <ControlTemplate TargetType="Button">
             <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="4" BorderThickness="2" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" FontWeight="Normal" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="G" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" FontWeight="Normal" Margin="0,0,9,0" VerticalAlignment="Center"/>
                 <ContentPresenter VerticalAlignment="Center"/>
               </StackPanel>
             </Border>
             <ControlTemplate.Triggers>
+              <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="G" Property="Visibility" Value="Collapsed"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.85"/></Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Signal}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.4"/></Trigger>
@@ -106,16 +107,6 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Foreground" Value="{StaticResource Text}"/>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
-    </Style>
-    <Style TargetType="ProgressBar">
-      <Setter Property="Height" Value="8"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ProgressBar">
-            <Grid><Border x:Name="PART_Track" Background="#2A3A75"/><Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{StaticResource Signal}"/></Grid>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
     </Style>
     <Style TargetType="ToolTip">
       <Setter Property="FontFamily" Value="{DynamicResource AppFont}"/>
@@ -373,8 +364,12 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
             <TextBlock Text="About this model" FontWeight="SemiBold"/>
           </StackPanel>
           <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <Button x:Name="FaceLink" Tag="&#xE8A7;" Content="Hugging Face" Margin="0,0,8,0" IsEnabled="False"/>
-            <Button x:Name="HubLink" Tag="&#xE8A7;" Content="Docker Hub" IsEnabled="False"/>
+            <Button x:Name="FaceLink" Margin="0,0,8,0" IsEnabled="False" AutomationProperties.Name="Hugging Face" ToolTip="Open this model on Hugging Face">
+              <StackPanel Orientation="Horizontal"><Image x:Name="FaceLinkLogo" Width="20" Height="20" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Text="Hugging Face" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <Button x:Name="HubLink" IsEnabled="False" AutomationProperties.Name="Docker Hub" ToolTip="Open this model on Docker Hub">
+              <StackPanel Orientation="Horizontal"><Image x:Name="HubLinkLogo" Width="20" Height="20" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Text="Docker Hub" VerticalAlignment="Center"/></StackPanel>
+            </Button>
           </WrapPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="0,0,8,0">
@@ -403,14 +398,14 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
               <ItemsControl x:Name="Skills" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <StackPanel Margin="0,6" Background="Transparent" ToolTip="{Binding Tip}">
-                      <DockPanel Margin="0,0,0,5">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Score}" FontSize="13" FontWeight="Medium"/>
-                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="15"/>
-                        <TextBlock Text="{Binding Name}" FontSize="13"/>
-                      </DockPanel>
-                      <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" AutomationProperties.Name="{Binding Name}"/>
-                    </StackPanel>
+                    <DockPanel Margin="0,7" Background="Transparent" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Won}" FontSize="18" Foreground="#FFC247" Margin="0"/>
+                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Lost}" FontSize="18" Foreground="#6478BF" Margin="0"/>
+                      </StackPanel>
+                      <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="15"/>
+                      <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"/>
+                    </DockPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -896,11 +891,11 @@ function Show-Skills {
     $ui.Skills.ItemsSource = @(foreach ($name in $skills.Keys) {
         $score = if ($test) { $test.Skills.$name }
         $missed = @($score.Missed) -join ', '
+        $stars = if ($score) { [int][Math]::Round(5 * $score.Passed / $score.Total) } else { 0 }
         [pscustomobject]@{
             Name = $name; Glyph = [string][char]$skills[$name]
-            Score = if ($score) { "$($score.Passed) of $($score.Total)" } else { 'Not tested' }
-            Percent = if ($score) { [string][int](100 * $score.Passed / $score.Total) } else { '0' }
-            Tip = if (-not $score) { 'Not tested yet' } elseif ($missed) { "Missed: $missed" } else { 'Every answer was right' }
+            Won = ([string][char]0xE735) * $stars; Lost = ([string][char]0xE734) * (5 - $stars)  # full and empty stars
+            Tip = if (-not $score) { "${name}: not tested yet" } elseif ($missed) { "${name}: $($score.Passed) right answers out of $($score.Total). Missed: $missed" } else { "${name}: every answer was right" }
         }
     })
     $ui.SkillsNote.Text = if ($test) {
@@ -1108,7 +1103,10 @@ try {
     if (Test-Path -LiteralPath $logo) {
         $image = New-Object Windows.Media.Imaging.BitmapImage (New-Object System.Uri $logo)
         $ui.Logo.Source = $image
+        $ui.HubLinkLogo.Source = $image
     }
+    $logo = Join-Path $assets 'logos\huggingface.png'
+    if (Test-Path -LiteralPath $logo) { $ui.FaceLinkLogo.Source = New-Object Windows.Media.Imaging.BitmapImage (New-Object System.Uri $logo) }
     # The .ico holds one sharp picture per size, so Windows never has to shrink a large one
     $icon = Join-Path $assets 'docker-desktop.ico'
     if (Test-Path -LiteralPath $icon) {
