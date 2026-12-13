@@ -147,7 +147,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           <DockPanel Margin="0,10,0,4">
             <TextBlock DockPanel.Dock="Right" Text="{Binding DiskShare}" FontWeight="Medium"/>
             <TextBlock Style="{StaticResource Icon}" Text="&#xEDA2;" FontSize="14"/>
-            <TextBlock Text="Disk" Foreground="{StaticResource Muted}"/>
+            <TextBlock Text="{DynamicResource DiskName}" Foreground="{StaticResource Muted}"/>
           </DockPanel>
           <Grid Height="6" Background="#33468A"><Border Width="{Binding DiskWidth}" HorizontalAlignment="Left" Background="{StaticResource Signal}"/></Grid>
         </StackPanel>
@@ -264,7 +264,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <DockPanel Margin="0,12,0,0">
           <TextBlock x:Name="DiskTotal" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
           <TextBlock Style="{StaticResource Icon}" Text="&#xEDA2;"/>
-          <TextBlock Text="Disk" FontWeight="Medium"/>
+          <TextBlock Text="{DynamicResource DiskName}" FontWeight="Medium"/>
         </DockPanel>
         <Grid Height="8" Margin="0,4,0,6">
           <Grid.ColumnDefinitions><ColumnDefinition x:Name="DiskUsedPart"/><ColumnDefinition x:Name="DiskWindowsPart"/><ColumnDefinition x:Name="DiskFreePart"/></Grid.ColumnDefinitions>
@@ -1013,6 +1013,7 @@ function Receive-Message($Message) {
         'disk' { $state.DiskSize = $data; Update-Machine }
         'machine' {
             $state.Gpu = $data.Gpu
+            if ($data.Disk) { $window.Resources['DiskName'] = "Disk ($($data.Disk))" }
             $ui.PcCpu.Text = $data.Cpu; $ui.PcSystem.Text = $data.System; $ui.PcLanguage.Text = $data.Language
             Show-Gpu
         }
@@ -1106,6 +1107,7 @@ try {
     $assets = Join-Path $PSScriptRoot 'assets'
     $fonts = New-Object System.Uri ((Join-Path $assets 'fonts') + '\')
     $window.FontFamily = New-Object Windows.Media.FontFamily $fonts, './#Poppins, Segoe UI'
+    $window.Resources['DiskName'] = 'Disk'  # completed with SSD or HDD once Windows has answered
     $window.Resources['AppFont'] = $window.FontFamily  # tooltips open in their own window and do not inherit it
     $logo = Join-Path $assets 'docker.png'
     if (Test-Path -LiteralPath $logo) {

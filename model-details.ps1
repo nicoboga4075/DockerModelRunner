@@ -15,7 +15,17 @@ $readMachine = {
     $edition = switch ($os.OperatingSystemSKU) { 101 { 'Home' } 48 { 'Pro' } default { '' } }
     $system = if ($edition -and $os.Caption -match 'Windows \d+') { "$($Matches[0]) $edition" } else { $os.Caption -replace '^Microsoft ', '' }
     $clean = { param($text) ($text -replace '\((R|TM|C)\)|\bCPU\b|@.*$|\d+-Core Processor', '' -replace '\s+', ' ').Trim() }
+    # The kind of the disk that holds Windows: 3 is a hard disk, 4 is an SSD
+    $disk = ''
+    try {
+        $storage = 'root/Microsoft/Windows/Storage'
+        $number = (Get-CimInstance -Namespace $storage -ClassName MSFT_Partition -ErrorAction Stop | Where-Object { "$($_.DriveLetter):" -eq $env:SystemDrive }).DiskNumber
+        $media = (Get-CimInstance -Namespace $storage -ClassName MSFT_PhysicalDisk -ErrorAction Stop | Where-Object DeviceId -eq "$number").MediaType
+        $disk = switch ($media) { 3 { 'HDD' } 4 { 'SSD' } default { '' } }
+    }
+    catch { $disk = '' }  # unknown: the window simply says Disk
     Send 'machine' @{
+        Disk = $disk
         Cpu = "$(& $clean $cpu.Name), $($cpu.NumberOfCores) cores"
         Gpu = ($gpu | ForEach-Object { & $clean $_.Name }) -join ', '
         System = $system
