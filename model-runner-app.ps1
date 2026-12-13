@@ -202,7 +202,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
     <Grid Grid.Row="1" Background="#0F1B44">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <StackPanel Orientation="Horizontal" Margin="16,18,16,8">
-        <TextBlock Style="{StaticResource Icon}" Text="&#xE7B8;" FontSize="18"/>
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE99A;" FontSize="18"/>
         <TextBlock Text="Your models" FontSize="16" FontWeight="SemiBold"/>
       </StackPanel>
       <ListBox x:Name="Models" Grid.Row="1" ItemTemplate="{StaticResource ModelItem}" AutomationProperties.Name="Your models"/>
@@ -498,6 +498,7 @@ function Add-Problem([string]$Text, [string]$Problem, [scriptblock]$Retry) {
     [void]$ui.Messages.Children.Add($row)
     $ui.Scroll.ScrollToEnd()
 }
+
 # Draws one gauge: each part is @(name, bytes, label), and the parts add up to the total
 function Set-Gauge([string]$Gauge, [object[]]$Parts) {
     $total = ($Parts | ForEach-Object { $_[1] } | Measure-Object -Sum).Sum
@@ -650,11 +651,44 @@ function Show-View([string]$Name) {
     if ($Name -eq 'add') { [void]$ui.Term.Focus() } else { [void]$ui.Prompt.Focus() }
 }
 
+# The panel at the top of a new conversation: what to do, then the two keys to know
+function Add-Tip {
+    $icon = New-Object Windows.Controls.TextBlock
+    $icon.Style = $window.FindResource('Icon')
+    $icon.Text = [string][char]0xEA80  # light bulb
+    $icon.Foreground = '#4FD8EE'; $icon.FontSize = 20; $icon.Margin = '0,1,14,0'; $icon.VerticalAlignment = 'Top'
+    $words = New-Object Windows.Controls.TextBlock
+    $words.Text = "Ask $($state.Model) anything. It runs on this PC, so your messages stay here."
+    $words.TextWrapping = 'Wrap'; $words.Foreground = '#E8EEFF'
+    $keys = New-Object Windows.Controls.WrapPanel
+    $keys.Margin = '0,10,0,0'
+    foreach ($pair in @('Enter', 'sends'), @('Shift+Enter', 'starts a new line')) {
+        $name = New-Object Windows.Controls.TextBlock
+        $name.Text = $pair[0]; $name.FontSize = 12; $name.FontWeight = 'Medium'; $name.Foreground = 'White'
+        $key = New-Object Windows.Controls.Border
+        $key.Child = $name; $key.Background = '#2A3D7C'; $key.CornerRadius = 4; $key.Padding = '8,2'
+        $use = New-Object Windows.Controls.TextBlock
+        $use.Text = $pair[1]; $use.FontSize = 12; $use.Foreground = '#A3B3DF'; $use.Margin = '8,0,20,0'; $use.VerticalAlignment = 'Center'
+        [void]$keys.Children.Add($key)
+        [void]$keys.Children.Add($use)
+    }
+    $column = New-Object Windows.Controls.StackPanel
+    [void]$column.Children.Add($words)
+    [void]$column.Children.Add($keys)
+    $row = New-Object Windows.Controls.DockPanel
+    [void]$row.Children.Add($icon)
+    [void]$row.Children.Add($column)
+    $panel = New-Object Windows.Controls.Border
+    $panel.Child = $row; $panel.Background = '#17244F'; $panel.CornerRadius = 8
+    $panel.Padding = '16,14'; $panel.Margin = '0,6,0,14'
+    [void]$ui.Messages.Children.Add($panel)
+}
+
 function Reset-Chat {
     $state.History = @()
     $state.Reply = $null
     $ui.Messages.Children.Clear()
-    [void](Add-Message "Ask $($state.Model) anything. It runs on this PC, so your messages stay here. Enter sends, Shift+Enter starts a new line." $false)
+    Add-Tip
     Update-Controls
 }
 
