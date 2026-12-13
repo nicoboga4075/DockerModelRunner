@@ -458,16 +458,35 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
     </Grid>
 
     <Grid x:Name="RankView" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="28,14,24,18">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel>
         <Button x:Name="RankBack" Tag="&#xE72B;" DockPanel.Dock="Right" Content="Back" AutomationProperties.Name="Back from the ranking"/>
         <Image Source="{DynamicResource StatsLogo}" Width="28" Height="28" Margin="0,0,12,0"/>
         <TextBlock Text="LLM Stats ranking" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
       </DockPanel>
-      <TextBlock x:Name="RankNote" Grid.Row="1" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,10"/>
-      <ListBox x:Name="Ranks" Grid.Row="2" ItemTemplate="{StaticResource RankItem}" AutomationProperties.Name="Ranking"/>
-      <ContentControl x:Name="RanksWait" Grid.Row="2" Style="{StaticResource Wait}" Content="Reading the ranking&#x2026;"/>
-      <WrapPanel Grid.Row="3" Margin="0,6,0,0">
+      <DockPanel Grid.Row="1" Margin="0,12,0,0">
+        <Button x:Name="RankClear" Tag="&#xE711;" DockPanel.Dock="Right" Content="Clear" Margin="12,0,0,0" Visibility="Collapsed" AutomationProperties.Name="Clear the search"/>
+        <Grid>
+          <TextBox x:Name="RankTerm" Style="{StaticResource Input}" Padding="38,9,12,9" AutomationProperties.Name="Model or company to find in the ranking"/>
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="14,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Text="Search a model or a company, such as gemma or Mistral" Foreground="{StaticResource Muted}" Margin="42,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=RankTerm}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+        </Grid>
+      </DockPanel>
+      <TextBlock x:Name="RankNote" Grid.Row="2" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,10,0,10"/>
+      <StackPanel x:Name="RanksNote" Grid.Row="3" Margin="16,26,16,0" Visibility="Collapsed">
+        <TextBlock x:Name="RanksNoteIcon" Style="{StaticResource Icon}" FontSize="30" Foreground="#FFB4A8" Margin="0,0,0,10" HorizontalAlignment="Left"/>
+        <TextBlock x:Name="RanksNoteText" TextWrapping="Wrap"/>
+      </StackPanel>
+      <ListBox x:Name="Ranks" Grid.Row="3" ItemTemplate="{StaticResource RankItem}" AutomationProperties.Name="Ranking"/>
+      <ContentControl x:Name="RanksWait" Grid.Row="3" Style="{StaticResource Wait}" Content="Reading the ranking&#x2026;"/>
+      <WrapPanel Grid.Row="4" Margin="0,6,0,0">
         <Button x:Name="RankFilter" Tag="&#xE7F8;" Content="Only for this PC" Margin="0,8,8,0" IsEnabled="False"/>
         <Button x:Name="RankSearch" Tag="&#xE721;" Content="Find in Docker" Margin="0,8,8,0" IsEnabled="False"/>
         <Button x:Name="RankSite" Margin="0,8,0,0" AutomationProperties.Name="Open llm-stats.com">
@@ -992,7 +1011,7 @@ function Show-View([string]$Name) {
     $ui.InfoView.Visibility = if ($Name -eq 'info') { 'Visible' } else { 'Collapsed' }
     $ui.RankView.Visibility = if ($Name -eq 'rank') { 'Visible' } else { 'Collapsed' }
     $ui.SkillView.Visibility = if ($Name -eq 'skills') { 'Visible' } else { 'Collapsed' }
-    switch ($Name) { 'skills' { [void]$ui.SkillTerm.Focus() } 'rank' { [void]$ui.RankBack.Focus() } 'add' { [void]$ui.Term.Focus() } 'chat' { [void]$ui.Prompt.Focus() } 'info' { [void]$ui.InfoBack.Focus() } }
+    switch ($Name) { 'skills' { [void]$ui.SkillTerm.Focus() } 'rank' { [void]$ui.RankTerm.Focus() } 'add' { [void]$ui.Term.Focus() } 'chat' { [void]$ui.Prompt.Focus() } 'info' { [void]$ui.InfoBack.Focus() } }
 }
 
 # The panel at the top of a new conversation: what to do, then the two keys to know
@@ -1113,14 +1132,29 @@ function Search-Skills {
     Start-Work 'skills' $findSkills (, $term)
 }
 
+# Keeps the models whose name or company contains every word, whatever the spaces and dashes: gemma3 also finds Gemma 3
+function Select-Ranked([object[]]$Items, [string]$Term) {
+    $words = @($Term.ToLowerInvariant() -split '\s+' | ForEach-Object { $_ -replace '[-_]' } | Where-Object { $_ })
+    foreach ($item in $Items) {
+        $text = "$($item.Name)|$($item.Id)|$($item.Maker)|$($item.Company)".ToLowerInvariant() -replace '[-_\s]'
+        if (-not ($words | Where-Object { -not $text.Contains($_) })) { $item }
+    }
+}
+
 function Show-Ranking {
     $here = @($ui.Models.ItemsSource | Where-Object { $_ } | ForEach-Object { (Find-Ranked $state.Ranking $_.Value).Id } | Where-Object { $_ })
     foreach ($item in $state.Ranking) { $item.Here = if ($item.Id -in $here) { 'Visible' } else { 'Collapsed' } }
-    $list = if ($state.RankFit) { Get-Fitting } else { $state.Ranking }
-    $ui.Ranks.ItemsSource = @($list)
+    $list = @(if ($state.RankFit) { Get-Fitting } else { $state.Ranking })
+    $term = $ui.RankTerm.Text.Trim()
+    if ($term) { $list = @(Select-Ranked $list $term) }
+    $ui.Ranks.ItemsSource = $list
+    if ($list) { $ui.Ranks.ScrollIntoView($list[0]) }
+    $where = if ($state.RankFit) { ' that can run on this PC. Choose Show all models to search the whole ranking' } else { '. Check the spelling, or type fewer words' }
+    Set-Note 'Ranks' $(if ($term -and $state.Ranking -and -not $list) { "No model matches `"$term`"$where." }) 'missing'
     $ui.RankFilter.Content = if ($state.RankFit) { 'Show all models' } else { 'Only for this PC' }
     $ui.RankFilter.IsEnabled = [bool]$state.Ranking
-    $kind = if ($state.RankFit) { "$(@($list).Count) of the $($state.Ranking.Count) models can run on this PC" } else { "$($state.Ranking.Count) models. Those marked Online only, such as Claude, cannot be downloaded" }
+    $kind = if ($term) { "$($list.Count) of the $($state.Ranking.Count) models $(if ($list.Count -eq 1) { 'matches' } else { 'match' }) `"$term`"$(if ($state.RankFit) { ' and can run on this PC' })" }
+        elseif ($state.RankFit) { "$($list.Count) of the $($state.Ranking.Count) models can run on this PC" } else { "$($state.Ranking.Count) models. Those marked Online only, such as Claude, cannot be downloaded" }
     $ui.RankNote.Text = if ($state.Ranking) { "$kind. Ordered by LLM Stats Score: the higher, the better. Source: llm-stats.com, read on $($state.RankDate)." } else { "Reading the ranking$dots" }
 }
 
@@ -1515,6 +1549,12 @@ try {
         Show-View 'rank'
     })
     $ui.RankBack.Add_Click({ Show-View $state.RankFrom })
+    $ui.RankTerm.Add_TextChanged({
+        $ui.RankClear.Visibility = if ($ui.RankTerm.Text) { 'Visible' } else { 'Collapsed' }
+        if ($state.Ranking) { Show-Ranking }  # not read yet: the search applies as soon as it is
+    })
+    $ui.RankTerm.Add_KeyDown({ if ($_.Key -eq 'Escape') { $_.Handled = $true; $ui.RankTerm.Clear() } })
+    $ui.RankClear.Add_Click({ $ui.RankTerm.Clear(); [void]$ui.RankTerm.Focus() })
     $ui.RankFilter.Add_Click({ $state.RankFit = -not $state.RankFit; Show-Ranking })
     $ui.Ranks.Add_SelectionChanged({ $ui.RankSearch.IsEnabled = $ui.Ranks.SelectedItem -and -not $ui.Ranks.SelectedItem.Closed -and $ui.AddModel.IsEnabled })
     $ui.RankSearch.Add_Click({
