@@ -100,6 +100,11 @@ $loadDetails = {
     Send 'details' @{ Model = $model; Facts = $facts; Links = $links; Done = $true; Offline = $offline }
 }
 
+# The icon of each characteristic
+$factIcons = @{
+    'Designed by' = 0xE77B; 'Parameters' = 0xE9E9; 'Context' = 0xE8F2; 'Compression' = 0xE7B8; 'Understands' = 0xE7B3; 'Languages' = 0xF2B7
+    'Your language' = 0xE774; 'Uses tools' = 0xE90F; 'Knowledge until' = 0xE787; 'License' = 0xEB95
+}
 # The skills, in the order of the window, with their icons
 $skills = [ordered]@{ Writing = 0xE70F; Code = 0xE943; Translation = 0xF2B7; Classification = 0xE8EC; Summary = 0xE7C3 }
 

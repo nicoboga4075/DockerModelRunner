@@ -377,7 +377,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
                     <DockPanel Margin="0,5">
-                      <TextBlock Text="{Binding Label}" Width="116" FontSize="13" Foreground="{StaticResource Muted}"/>
+                      <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="15" VerticalAlignment="Top" Margin="0,2,10,0"/>
+                      <TextBlock Text="{Binding Label}" Width="112" FontSize="13" Foreground="{StaticResource Muted}"/>
                       <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"/>
                     </DockPanel>
                   </DataTemplate>
@@ -409,7 +410,14 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <TextBlock x:Name="SkillsNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+              <DockPanel x:Name="SpeedLine" Margin="0,14,0,0">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xEC4A;" FontSize="15" VerticalAlignment="Top" Margin="0,1,9,0"/>
+                <TextBlock x:Name="SpeedNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+              </DockPanel>
+              <DockPanel Margin="0,10,0,0">
+                <TextBlock x:Name="SkillsIcon" Style="{StaticResource Icon}" FontSize="15" VerticalAlignment="Top" Margin="0,1,9,0"/>
+                <TextBlock x:Name="SkillsNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+              </DockPanel>
             </StackPanel>
           </ScrollViewer>
         </DockPanel>
@@ -882,7 +890,7 @@ function Show-Details($Item, [string]$Model, [bool]$Installed, [string]$From) {
 }
 
 function Show-Facts($Facts, [string]$Note) {
-    $ui.Facts.ItemsSource = @($Facts.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Label = "$($_.Key)"; Text = "$($_.Value)" } })
+    $ui.Facts.ItemsSource = @($Facts.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Label = "$($_.Key)"; Text = "$($_.Value)"; Glyph = [string][char]$factIcons["$($_.Key)"] } })
     $ui.FactsNote.Text = $Note
 }
 
@@ -898,10 +906,10 @@ function Show-Skills {
             Tip = if (-not $score) { "${name}: not tested yet" } elseif ($missed) { "${name}: $($score.Passed) right answers out of $($score.Total). Missed: $missed" } else { "${name}: every answer was right" }
         }
     })
-    $ui.SkillsNote.Text = if ($test) {
-        $speed = if ($test.Speed -gt 0) { [string]::Format([cultureinfo]::InvariantCulture, 'Speed: {0:0.#} tokens per second, about {1:0} words per minute. ', $test.Speed, $test.Speed * 45) }
-        "${speed}Tested on $($test.Date) with $($questions.Count) short questions: a first idea, not a full evaluation."
-    }
+    $ui.SpeedLine.Visibility = if ($test.Speed -gt 0) { 'Visible' } else { 'Collapsed' }
+    $ui.SpeedNote.Text = [string]::Format([cultureinfo]::InvariantCulture, 'Speed: {0:0.#} tokens per second, about {1:0} words per minute', [double]$test.Speed, $test.Speed * 45)
+    $ui.SkillsIcon.Text = [string][char]$(if ($test) { 0xE787 } elseif ($state.Info.Installed) { 0xE946 } else { 0xE896 })  # calendar, information or download
+    $ui.SkillsNote.Text = if ($test) { "Tested on $($test.Date) with $($questions.Count) short questions: a first idea, not a full evaluation" }
     elseif ($state.Info.Installed) { "$($questions.Count) short questions, checked automatically. It takes one to several minutes, and nothing leaves this PC." }
     else { 'Download this model to test it on this PC. Until then, its Hugging Face page gives the results published by its designer.' }
 }
