@@ -3,6 +3,7 @@
 # Keep this file in plain ASCII: PowerShell 5.1 misreads accents and symbols in files saved without a BOM.
 
 . (Join-Path $PSScriptRoot 'window.ps1')
+. (Join-Path $PSScriptRoot 'model-details.ps1')
 $signal = Get-FirstWindowSignal 'ModelRunner'
 if (-not $signal) { exit 0 }  # already open: that window comes to the front
 Enable-SharpDisplay
@@ -11,7 +12,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Docker Model Runner" Width="1060" Height="720" MinWidth="820" MinHeight="540"
+        Title="Docker Model Runner" Width="1060" Height="800" MinWidth="860" MinHeight="660"
         WindowStartupLocation="CenterScreen" Background="#0C1638" Foreground="#E8EEFF" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
   <Window.Resources>
@@ -106,6 +107,16 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <Setter Property="Foreground" Value="{StaticResource Text}"/>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
     </Style>
+    <Style TargetType="ProgressBar">
+      <Setter Property="Height" Value="8"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ProgressBar">
+            <Grid><Border x:Name="PART_Track" Background="#2A3A75"/><Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{StaticResource Signal}"/></Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="ToolTip">
       <Setter Property="FontFamily" Value="{DynamicResource AppFont}"/>
       <Setter Property="FontSize" Value="13"/>
@@ -138,8 +149,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <StackPanel Visibility="{Binding Shares}">
           <DockPanel Margin="0,12,0,4">
             <TextBlock DockPanel.Dock="Right" Text="{Binding MemoryShare}" FontWeight="Medium"/>
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE950;" FontSize="14"/>
-            <TextBlock Text="Memory" Foreground="{StaticResource Muted}"/>
+            <TextBlock Style="{StaticResource Icon}" Text="&#xEEA0;" FontSize="14"/>
+            <TextBlock Text="Memory (RAM)" Foreground="{StaticResource Muted}"/>
           </DockPanel>
           <Grid Height="6" Background="#33468A"><Border Width="{Binding MemoryWidth}" HorizontalAlignment="Left" Background="{StaticResource Signal}"/></Grid>
           <DockPanel Margin="0,10,0,4">
@@ -247,8 +258,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <StackPanel Grid.Row="2" Margin="16,12,16,0">
         <DockPanel>
           <TextBlock x:Name="MemoryTotal" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-          <TextBlock Style="{StaticResource Icon}" Text="&#xE950;"/>
-          <TextBlock Text="Memory" FontWeight="Medium"/>
+          <TextBlock Style="{StaticResource Icon}" Text="&#xEEA0;"/>
+          <TextBlock Text="Memory (RAM)" FontWeight="Medium"/>
         </DockPanel>
         <Grid Height="8" Margin="0,4,0,6">
           <Grid.ColumnDefinitions><ColumnDefinition x:Name="MemoryUsedPart"/><ColumnDefinition x:Name="MemoryHardwarePart"/><ColumnDefinition x:Name="MemoryFreePart"/></Grid.ColumnDefinitions>
@@ -273,6 +284,12 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="{StaticResource Blue}"/><TextBlock x:Name="DiskUsedText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
         <DockPanel x:Name="DiskWindowsLine" Visibility="Collapsed"><Border Width="9" Height="9" Margin="0,0,8,0" Background="#FFB454"/><TextBlock x:Name="DiskWindowsText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
         <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="{StaticResource Free}"/><TextBlock x:Name="DiskFreeText" FontSize="12" FontWeight="Medium" Foreground="{StaticResource Text}"/></DockPanel>
+        <StackPanel Margin="0,10,0,0">
+        <DockPanel Margin="0,2,0,0"><TextBlock Style="{StaticResource Icon}" Text="&#xEEA1;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="CPU" Width="70" FontSize="12" FontWeight="Medium"/><TextBlock x:Name="PcCpu" Text="&#x2026;" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
+        <DockPanel Margin="0,2,0,0"><TextBlock Style="{StaticResource Icon}" Text="&#xF211;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="GPU" Width="70" FontSize="12" FontWeight="Medium"/><TextBlock x:Name="PcGpu" Text="&#x2026;" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
+        <DockPanel Margin="0,2,0,0"><TextBlock Style="{StaticResource Icon}" Text="&#xE770;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="OS" Width="70" FontSize="12" FontWeight="Medium"/><TextBlock x:Name="PcSystem" Text="&#x2026;" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
+        <DockPanel Margin="0,2,0,0"><TextBlock Style="{StaticResource Icon}" Text="&#xF2B7;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Language" Width="70" FontSize="12" FontWeight="Medium"/><TextBlock x:Name="PcLanguage" Text="&#x2026;" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
+        </StackPanel>
       </StackPanel>
       <Button x:Name="AddModel" Tag="&#xE710;" Grid.Row="3" Content="Add a model" Margin="16" IsEnabled="False"/>
     </Grid>
@@ -281,6 +298,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel Margin="28,14,24,6">
         <Button x:Name="NewChat" Tag="&#xE8BD;" DockPanel.Dock="Right" Content="New chat" IsEnabled="False"/>
+        <Button x:Name="ModelInfo" Tag="&#xE946;" DockPanel.Dock="Right" Content="Details" Margin="12,0,8,0" IsEnabled="False"/>
         <Grid Width="28" Height="28" Margin="0,0,12,0">
           <TextBlock x:Name="ChatGlyph" Style="{StaticResource Icon}" Text="&#xE7B8;" FontSize="22" Margin="0" HorizontalAlignment="Center"/>
           <Image x:Name="ChatLogo" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -331,7 +349,76 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <ListBox x:Name="Results" Grid.Row="1" ItemTemplate="{StaticResource ModelItem}" AutomationProperties.Name="Results"/>
         <ListBox x:Name="Tags" Grid.Row="1" Grid.Column="2" ItemTemplate="{StaticResource VersionItem}" AutomationProperties.Name="Versions"/>
       </Grid>
-      <Button x:Name="Download" Tag="&#xE896;" Grid.Row="4" Content="Download" Style="{StaticResource Primary}" HorizontalAlignment="Right" Margin="0,14,0,0" MinWidth="140" IsEnabled="False"/>
+      <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <Button x:Name="ResultInfo" Tag="&#xE946;" Content="Details" AutomationProperties.Name="Details of the selected result" Margin="0,0,8,0" IsEnabled="False"/>
+        <Button x:Name="Download" Tag="&#xE896;" Content="Download" Style="{StaticResource Primary}" MinWidth="140" IsEnabled="False"/>
+      </StackPanel>
+    </Grid>
+
+    <Grid x:Name="InfoView" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="28,14,24,18">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <DockPanel Margin="0,0,0,16">
+        <Button x:Name="InfoBack" Tag="&#xE72B;" DockPanel.Dock="Right" Content="Back" Margin="12,0,0,0"/>
+        <Grid Width="28" Height="28" Margin="0,0,12,0">
+          <TextBlock x:Name="InfoGlyph" Style="{StaticResource Icon}" FontSize="22" Margin="0" HorizontalAlignment="Center"/>
+          <Image x:Name="InfoLogo" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Grid>
+        <TextBlock x:Name="InfoTitle" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE946;"/>
+            <TextBlock Text="About this model" FontWeight="SemiBold"/>
+          </StackPanel>
+          <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="FaceLink" Tag="&#xE8A7;" Content="Hugging Face" Margin="0,0,8,0" IsEnabled="False"/>
+            <Button x:Name="HubLink" Tag="&#xE8A7;" Content="Docker Hub" IsEnabled="False"/>
+          </WrapPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="0,0,8,0">
+              <ItemsControl x:Name="Facts" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <DockPanel Margin="0,5">
+                      <TextBlock Text="{Binding Label}" Width="116" FontSize="13" Foreground="{StaticResource Muted}"/>
+                      <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"/>
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock x:Name="FactsNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+        <DockPanel Grid.Column="2">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE9D5;"/>
+            <TextBlock Text="Skills, tested on this PC" FontWeight="SemiBold"/>
+          </StackPanel>
+          <Button x:Name="TestModel" Tag="&#xE768;" DockPanel.Dock="Bottom" Content="Test this model" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="0,0,8,0">
+              <ItemsControl x:Name="Skills" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Margin="0,6" Background="Transparent" ToolTip="{Binding Tip}">
+                      <DockPanel Margin="0,0,0,5">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Score}" FontSize="13" FontWeight="Medium"/>
+                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="15"/>
+                        <TextBlock Text="{Binding Name}" FontSize="13"/>
+                      </DockPanel>
+                      <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" AutomationProperties.Name="{Binding Name}"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock x:Name="SkillsNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Grid>
     </Grid>
 
     <Border Grid.Row="2" Grid.ColumnSpan="2" Background="{StaticResource Deep}">
@@ -360,11 +447,12 @@ $ui = @{}
 $queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
 $sync = [hashtable]::Synchronized(@{ Cancelled = $false; Source = $null; Response = $null })
 $jobs = New-Object System.Collections.ArrayList
-$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0 }
+$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Testing = ''; Info = $null; Tests = @{} }
 $blocks = New-Object System.Collections.ArrayList
 $common = Join-Path $PSScriptRoot 'common.ps1'
 $dots = [string][char]0x2026
 $sync.Common = $common
+$testsFile = Join-Path $PSScriptRoot 'model-tests.json'  # the results of the skill tests
 
 # ---------- Background work: never blocks the window, answers through the queue ----------
 
@@ -412,7 +500,7 @@ $loadModels = {
             [pscustomobject]@{ Title = $name; Detail = "$($model.config.parameters) parameters, $($model.config.size)"; Value = $name }
         }
     })
-    Send 'models' @{ Models = @($models | Sort-Object Title) }
+    Send 'models' @{ Models = @($models | Sort-Object Title); OnCpu = [bool](docker model status 2>$null | Select-String 'llama\.cpp\s.*-cpu\b') }
 }
 
 # Size of the whole disk minus the other lettered drives on it; Windows needs about a second to answer
@@ -615,6 +703,7 @@ function Add-Logo([object[]]$Items) {
             Logo = $image
             Glyph = if ($image) { '' } else { [string][char]0xE7B8 }
             Shares = 'Collapsed'
+            Publisher = if ($company) { $publishers[$company[1]] } else { '' }
             Company = if ($company) { $company[2] } else { 'Unknown designer' }
         }
         $item
@@ -633,7 +722,7 @@ function Add-Share([object[]]$Items) {
             }
             # Widths of the two bars, as text: WPF ignores a number that PowerShell has wrapped
             $item | Add-Member -Force -NotePropertyMembers @{
-                Shares = 'Visible'; Share = "$($texts[0]) of memory, $($texts[1]) of disk"
+                Shares = 'Visible'; Share = "$($texts[0]) of RAM, $($texts[1]) of disk"
                 MemoryShare = $texts[0]; MemoryWidth = [string][int][Math]::Min(250, [Math]::Max(3, 250 * $memoryPart))
                 DiskShare = $texts[1]; DiskWidth = [string][int][Math]::Min(250, [Math]::Max(3, 250 * $diskPart))
             }
@@ -660,7 +749,7 @@ function Initialize-Stack {
 }
 
 function Update-Stack {
-    $active = $state.Busy -or $state.Pulling
+    $active = $state.Busy -or $state.Pulling -or $state.Testing
     if (-not $active -and $state.Tick -eq 0) { return }
     $state.Tick = if ($active) { $state.Tick + 1 } else { 0 }
     $wave = [int][Math]::Floor($state.Tick / 2) % 24
@@ -695,21 +784,26 @@ function Add-Message([string]$Text, [bool]$Mine) {
 }
 
 function Update-Controls {
-    $ready = [bool]$state.Model
+    $ready = $state.Model -and -not $state.Testing
     $ui.Prompt.IsEnabled = $ready
     $ui.Send.IsEnabled = $ready
     $ui.Send.Tag = [string][char]$(if ($state.Busy) { 0xE71A } else { 0xE724 })  # stop or paper plane
     $ui.Send.Content = if ($state.Busy) { 'Stop' } else { 'Send' }
     $ui.NewChat.IsEnabled = $ready -and -not $state.Busy
-    $ui.Models.IsHitTestVisible = -not $state.Busy
-    $ui.Download.IsEnabled = -not $state.Pulling -and $null -ne $ui.Tags.SelectedItem
+    $ui.Models.IsHitTestVisible = -not $state.Busy -and -not $state.Testing
+    $ui.ModelInfo.IsEnabled = [bool]$state.Model
+    $ui.ResultInfo.IsEnabled = $null -ne $ui.Results.SelectedItem
+    $ui.TestModel.IsEnabled = if ($state.Testing) { -not $sync.StopTest } else { $state.Info -and $state.Info.Installed -and -not $state.Busy }
+    $ui.TestModel.Tag = [string][char]$(if ($state.Testing) { 0xE71A } else { 0xE768 })  # stop or play
+    $ui.TestModel.Content = if ($state.Testing) { 'Stop the test' } else { 'Test this model' }    $ui.Download.IsEnabled = -not $state.Pulling -and $null -ne $ui.Tags.SelectedItem
     $ui.Download.Content = if ($state.Pulling) { "Downloading$dots" } else { 'Download' }
 }
 
 function Show-View([string]$Name) {
     $ui.ChatView.Visibility = if ($Name -eq 'chat') { 'Visible' } else { 'Collapsed' }
     $ui.AddView.Visibility = if ($Name -eq 'add') { 'Visible' } else { 'Collapsed' }
-    if ($Name -eq 'add') { [void]$ui.Term.Focus() } else { [void]$ui.Prompt.Focus() }
+    $ui.InfoView.Visibility = if ($Name -eq 'info') { 'Visible' } else { 'Collapsed' }
+    switch ($Name) { 'add' { [void]$ui.Term.Focus() } 'chat' { [void]$ui.Prompt.Focus() } 'info' { [void]$ui.InfoBack.Focus() } }
 }
 
 # The panel at the top of a new conversation: what to do, then the two keys to know
@@ -763,7 +857,7 @@ function Send-Prompt {
         return
     }
     $text = $ui.Prompt.Text.Trim()
-    if (-not $text -or -not $state.Model) { return }
+    if (-not $text -or -not $state.Model -or $state.Testing) { return }
     $ui.Prompt.Clear()
     [void](Add-Message $text $true)
     $state.History += @{ role = 'user'; content = $text }
@@ -775,6 +869,61 @@ function Send-Prompt {
     Set-Status "$($state.Model) is getting ready$dots"
     Update-Controls
     Start-Work 'chat' $sendChat @($state.Model, $state.History)
+}
+
+# Opens the page of a model: an item of the list, or a search result with the version chosen next to it
+function Show-Details($Item, [string]$Model, [bool]$Installed, [string]$From) {
+    $state.Info = @{ Model = $Model; Installed = $Installed; From = $From; Company = $Item.Company }
+    $ui.InfoTitle.Text = $Model
+    $ui.InfoLogo.Source = $Item.Logo
+    $ui.InfoGlyph.Text = $Item.Glyph
+    $ui.FaceLink.IsEnabled = $false
+    $ui.HubLink.IsEnabled = $false
+    Show-Facts @{ 'Designed by' = $Item.Company } "Reading the model card$dots"
+    Show-Skills
+    Show-View 'info'
+    Update-Controls
+    Start-Work 'details' $loadDetails @($Model, $Installed, $Item.Publisher)
+}
+
+function Show-Facts($Facts, [string]$Note) {
+    $ui.Facts.ItemsSource = @($Facts.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Label = "$($_.Key)"; Text = "$($_.Value)" } })
+    $ui.FactsNote.Text = $Note
+}
+
+function Show-Skills {
+    $test = $state.Tests[$state.Info.Model]
+    $ui.Skills.ItemsSource = @(foreach ($name in $skills.Keys) {
+        $score = if ($test) { $test.Skills.$name }
+        $missed = @($score.Missed) -join ', '
+        [pscustomobject]@{
+            Name = $name; Glyph = [string][char]$skills[$name]
+            Score = if ($score) { "$($score.Passed) of $($score.Total)" } else { 'Not tested' }
+            Percent = if ($score) { [string][int](100 * $score.Passed / $score.Total) } else { '0' }
+            Tip = if (-not $score) { 'Not tested yet' } elseif ($missed) { "Missed: $missed" } else { 'Every answer was right' }
+        }
+    })
+    $ui.SkillsNote.Text = if ($test) {
+        $speed = if ($test.Speed -gt 0) { [string]::Format([cultureinfo]::InvariantCulture, 'Speed: {0:0.#} tokens per second, about {1:0} words per minute. ', $test.Speed, $test.Speed * 45) }
+        "${speed}Tested on $($test.Date) with $($questions.Count) short questions: a first idea, not a full evaluation."
+    }
+    elseif ($state.Info.Installed) { "$($questions.Count) short questions, checked automatically. It takes one to several minutes, and nothing leaves this PC." }
+    else { 'Download this model to test it on this PC. Until then, its Hugging Face page gives the results published by its designer.' }
+}
+
+function Switch-Test {
+    if ($state.Testing) { $sync.StopTest = $true; Set-Status "Stopping after this question$dots"; Update-Controls; return }
+    $sync.StopTest = $false
+    $state.Testing = $state.Info.Model
+    Set-Status "Testing $($state.Testing)$dots"
+    Update-Controls
+    Start-Work 'test' $testModel @($state.Testing, $questions)
+}
+
+function Read-Tests {
+    if (-not (Test-Path -LiteralPath $testsFile)) { return }
+    try { foreach ($entry in (Get-Content -LiteralPath $testsFile -Raw | ConvertFrom-Json).PSObject.Properties) { $state.Tests[$entry.Name] = $entry.Value } }
+    catch { Write-Verbose 'Unreadable results: the models can be tested again' }
 }
 
 function Start-Download([string]$Name) {
@@ -815,6 +964,8 @@ function Receive-Message($Message) {
     switch ($Message.Type) {
         'models' {
             Update-Machine
+            $state.OnCpu = $data.OnCpu
+            Show-Gpu
             $ui.AddModel.IsEnabled = $true
             $wanted = if ($state.Select) { $state.Select } else { $state.Model }
             $state.Select = ''
@@ -857,6 +1008,32 @@ function Receive-Message($Message) {
             }
         }
         'disk' { $state.DiskSize = $data; Update-Machine }
+        'machine' {
+            $state.Gpu = $data.Gpu
+            $ui.PcCpu.Text = $data.Cpu; $ui.PcSystem.Text = $data.System; $ui.PcLanguage.Text = $data.Language
+            Show-Gpu
+        }
+        'details' {
+            if (-not $state.Info -or $data.Model -ne $state.Info.Model) { return }
+            $facts = [ordered]@{ 'Designed by' = $state.Info.Company }
+            foreach ($key in $data.Facts.Keys) { $facts[$key] = $data.Facts[$key] }
+            Show-Facts $facts $(if (-not $data.Done) { "Reading the model card$dots" } elseif ($data.Offline) { 'Some details are missing: the model card could not be read. Check your Internet connection.' } else { '' })
+            $state.Info.Links = $data.Links
+            $ui.HubLink.IsEnabled = [bool]$data.Links.Hub
+            $ui.FaceLink.IsEnabled = [bool]$data.Links.Face
+        }
+        'testing' { if (-not $sync.StopTest) { Set-Status "$data$dots" } }
+        'tested' {
+            $state.Testing = ''
+            if ($data) {
+                $state.Tests[$data.Model] = $data
+                $state.Tests | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $testsFile -Encoding ascii
+                Set-Status "$($data.Model) is tested."
+            }
+            else { Set-Status 'The test was stopped.' }
+            if ($state.Info) { Show-Skills }
+            Update-Controls
+        }
         'progress' { Set-Status "Downloading $($state.Pulling): $data" }
         'pulled' {
             $state.Pulling = ''
@@ -877,6 +1054,9 @@ function Receive-Message($Message) {
         'error' {
             switch ($data.Name) {
                 'disk' { return }  # the gauge simply keeps two parts
+                'machine' { foreach ($name in 'Cpu', 'Gpu', 'System', 'Language') { $ui["Pc$name"].Text = 'Unknown' }; return }
+                'details' { $ui.FactsNote.Text = $data.Text }
+                'test' { $state.Testing = '' }
                 'chat' { Complete-Reply; Add-Problem $data.Text $data.Kind }
                 'pull' { $state.Pulling = '' }
                 'search' { Set-Note 'Results' $data.Text $data.Kind }
@@ -895,6 +1075,13 @@ function Receive-Message($Message) {
             Update-Controls
         }
     }
+}
+
+# Tells when Docker runs the models on the CPU only
+function Show-Gpu {
+    if (-not $state.Gpu) { return }
+    $ui.PcGpu.Text = if ($state.OnCpu) { "$($state.Gpu), not used" } else { $state.Gpu }
+    $ui.PcGpu.ToolTip = if ($state.OnCpu) { "$($state.Gpu). Docker runs the models on the CPU of this PC, not on the GPU." } else { $state.Gpu }
 }
 
 function Connect-Docker {
@@ -929,6 +1116,7 @@ try {
     }
     Initialize-Stack
     Update-Machine
+    Read-Tests
 
     $ui.Models.Add_SelectionChanged({
         $item = $ui.Models.SelectedItem
@@ -940,9 +1128,21 @@ try {
         Update-Controls
         Show-View 'chat'
     })
-    $ui.Models.Add_PreviewKeyDown({ if ($state.Busy -and $_.Key -ne 'Tab') { $_.Handled = $true } })
+    $ui.Models.Add_PreviewKeyDown({ if (($state.Busy -or $state.Testing) -and $_.Key -ne 'Tab') { $_.Handled = $true } })
     $ui.AddModel.Add_Click({ Show-View 'add' })
     $ui.Back.Add_Click({ Show-View 'chat' })
+    $ui.ModelInfo.Add_Click({ Show-Details $ui.Models.SelectedItem $state.Model $true 'chat' })
+    $ui.ResultInfo.Add_Click({
+        $item = $ui.Results.SelectedItem
+        $version = $ui.Tags.SelectedItem
+        $model = if ($version) { $version.Value } else { $item.Title }
+        $installed = @($ui.Models.ItemsSource | ForEach-Object Value) -contains $model
+        Show-Details $item $model $installed 'add'
+    })
+    $ui.InfoBack.Add_Click({ Show-View $state.Info.From })
+    $ui.TestModel.Add_Click({ Switch-Test })
+    $ui.FaceLink.Add_Click({ Start-Process $state.Info.Links.Face })
+    $ui.HubLink.Add_Click({ Start-Process $state.Info.Links.Hub })
     $ui.NewChat.Add_Click({ Reset-Chat; [void]$ui.Prompt.Focus() })
     $ui.Send.Add_Click({ Send-Prompt })
     $ui.Prompt.Add_PreviewKeyDown({
@@ -958,6 +1158,7 @@ try {
         if (-not $item) { return }
         $state.Repo = $item.Value
         $ui.Tags.ItemsSource = $null
+        Update-Controls
         Set-Note 'Tags'
         Set-Status "Loading the versions of $($item.Title)$dots"
         Start-Work 'tags' $loadTags @($item.Value, $state.Memory)
@@ -989,6 +1190,7 @@ try {
     $window.Add_ContentRendered({
         $timer.Start()
         Start-Work 'disk' $measureDisk @()
+        Start-Work 'machine' $readMachine @()
         Connect-Docker
     })
     $window.Add_Closing({
