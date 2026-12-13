@@ -25,6 +25,15 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
     <SolidColorBrush x:Key="Text" Color="#E8EEFF"/>
     <SolidColorBrush x:Key="Muted" Color="#A3B3DF"/>
 
+    <DrawingImage x:Key="WindowsLogo">
+      <DrawingImage.Drawing>
+        <GeometryDrawing Brush="#1A8FE8">
+          <GeometryDrawing.Geometry>
+            <GeometryGroup><RectangleGeometry Rect="0,0,10,10"/><RectangleGeometry Rect="11,0,10,10"/><RectangleGeometry Rect="0,11,10,10"/><RectangleGeometry Rect="11,11,10,10"/></GeometryGroup>
+          </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+      </DrawingImage.Drawing>
+    </DrawingImage>
     <DrawingImage x:Key="StatsLogo">
       <DrawingImage.Drawing>
         <DrawingGroup>
@@ -320,8 +329,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <StackPanel Margin="0,10,0,0">
         <DockPanel Margin="0,2,0,0"><TextBlock Style="{StaticResource Icon}" Text="&#xEEA1;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="CPU" Width="70" FontSize="12" FontWeight="Medium"/><TextBlock x:Name="PcCpu" Text="&#x2026;" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
         <DockPanel Margin="0,2,0,0"><TextBlock Style="{StaticResource Icon}" Text="&#xF211;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="GPU" Width="70" FontSize="12" FontWeight="Medium"/><TextBlock x:Name="PcGpu" Text="&#x2026;" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
-        <DockPanel Margin="0,2,0,0"><TextBlock Style="{StaticResource Icon}" Text="&#xE770;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="OS" Width="70" FontSize="12" FontWeight="Medium"/><TextBlock x:Name="PcSystem" Text="&#x2026;" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
-        <DockPanel Margin="0,2,0,0"><TextBlock Style="{StaticResource Icon}" Text="&#xF2B7;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Language" Width="70" FontSize="12" FontWeight="Medium"/><TextBlock x:Name="PcLanguage" Text="&#x2026;" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
+        <DockPanel Margin="0,2,0,0"><TextBlock Style="{StaticResource Icon}" Text="&#xE770;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="OS" Width="70" FontSize="12" FontWeight="Medium"/><Image Source="{StaticResource WindowsLogo}" Width="14" Height="14" Margin="0,0,7,0"/><TextBlock x:Name="PcSystem" Text="&#x2026;" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
+        <DockPanel Margin="0,2,0,0"><TextBlock Style="{StaticResource Icon}" Text="&#xF2B7;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Language" Width="70" FontSize="12" FontWeight="Medium"/><Border x:Name="PcFlag" Width="20" Height="14" Margin="0,0,7,0" BorderThickness="1" BorderBrush="#8FA0D8" Visibility="Collapsed"/><TextBlock x:Name="PcLanguage" Text="&#x2026;" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
         </StackPanel>
       </StackPanel>
       <StackPanel Grid.Row="3" Margin="16,14,16,16">
@@ -1152,6 +1161,7 @@ function Receive-Message($Message) {
             $state.Gpu = $data.Gpu
             if ($data.Disk) { $window.Resources['DiskName'] = "Disk ($($data.Disk))" }
             $ui.PcCpu.Text = $data.Cpu; $ui.PcSystem.Text = $data.System; $ui.PcLanguage.Text = $data.Language
+            Show-Flag $data.Country
             Show-Gpu
         }
         'details' {
@@ -1240,6 +1250,21 @@ function Receive-Message($Message) {
             Update-Controls
         }
     }
+}
+
+# Draws the flag of the country next to the language
+function Show-Flag([string]$Country) {
+    $flag = $flags[$Country]
+    if (-not $flag) { return }
+    $bands = New-Object Windows.Controls.Primitives.UniformGrid
+    if ($flag[0] -eq 'upright') { $bands.Rows = 1 } else { $bands.Columns = 1 }
+    foreach ($color in $flag[1..3]) {
+        $band = New-Object Windows.Controls.Border
+        $band.Background = $color
+        [void]$bands.Children.Add($band)
+    }
+    $ui.PcFlag.Child = $bands
+    $ui.PcFlag.Visibility = 'Visible'
 }
 
 # Tells when Docker runs the models on the CPU only

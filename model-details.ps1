@@ -1,6 +1,14 @@
 # What the window knows about this PC and about each model: hardware, model card, and a short test of five skills.
 # Loaded by model-runner-app.ps1. The script blocks run in the background and answer through Send.
 
+# Flags made of three equal bands, by country: upright or lying, then the colors. Other countries show no flag.
+$flags = @{
+    FR = 'upright', '#0055A4', '#FFFFFF', '#EF4135'; IT = 'upright', '#009246', '#FFFFFF', '#CE2B37'; BE = 'upright', '#000000', '#FDDA24', '#EF3340'
+    IE = 'upright', '#169B62', '#FFFFFF', '#FF883E'; RO = 'upright', '#002B7F', '#FCD116', '#CE1126'; DE = 'lying', '#000000', '#DD0000', '#FFCE00'
+    NL = 'lying', '#AE1C28', '#FFFFFF', '#21468B'; LU = 'lying', '#EF3340', '#FFFFFF', '#00A3E0'; AT = 'lying', '#C8102E', '#FFFFFF', '#C8102E'
+    HU = 'lying', '#CE2939', '#FFFFFF', '#477050'; BG = 'lying', '#FFFFFF', '#00966E', '#D62612'
+}
+
 # The organization of each designer on Hugging Face, by the name of its logo file
 $publishers = @{
     google = 'google'; meta = 'meta-llama'; alibaba = 'Qwen'; mistral = 'mistralai'; microsoft = 'microsoft'; ibm = 'ibm-granite'
@@ -12,7 +20,15 @@ $readMachine = {
     $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
     $gpu = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -notmatch 'Basic|Remote|Virtual|Parsec' })
     $os = Get-CimInstance Win32_OperatingSystem
-    $edition = switch ($os.OperatingSystemSKU) { 101 { 'Home' } 48 { 'Pro' } default { '' } }
+    # The edition has the same number in every language; Family is the one that Microsoft also calls Home
+    $edition = switch ($os.OperatingSystemSKU) {
+        { $_ -in 98, 99, 100, 101 } { 'Family' }
+        { $_ -in 48, 49 } { 'Pro' }
+        { $_ -in 161, 162 } { 'Pro for Workstations' }
+        { $_ -in 4, 27, 125, 126 } { 'Enterprise' }
+        { $_ -in 121, 122 } { 'Education' }
+        default { '' }  # another edition: the name given by Windows is shown as it is
+    }
     $system = if ($edition -and $os.Caption -match 'Windows \d+') { "$($Matches[0]) $edition" } else { $os.Caption -replace '^Microsoft ', '' }
     $clean = { param($text) ($text -replace '\((R|TM|C)\)|\bCPU\b|@.*$|\d+-Core Processor', '' -replace '\s+', ' ').Trim() }
     # The kind of the disk that holds Windows: 3 is a hard disk, 4 is an SSD
@@ -30,6 +46,7 @@ $readMachine = {
         Gpu = ($gpu | ForEach-Object { & $clean $_.Name }) -join ', '
         System = $system
         Language = (Get-UICulture).EnglishName
+        Country = (Get-UICulture).Name -replace '^.*-', ''
     }
 }
 
