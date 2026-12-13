@@ -209,6 +209,16 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         </StackPanel>
       </DockPanel>
     </DataTemplate>
+    <DataTemplate x:Key="SkillItem">
+      <DockPanel>
+        <TextBlock Style="{StaticResource Icon}" Text="&#xEA86;" FontSize="18" Margin="0,0,12,0"/>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Installs}" FontSize="13" VerticalAlignment="Center" Margin="12,0,6,0"/>
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </DockPanel>
+    </DataTemplate>
     <DataTemplate x:Key="RankItem">
       <DockPanel>
         <TextBlock Text="{Binding Rank}" Width="44" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
@@ -219,7 +229,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         </Grid>
         <StackPanel>
           <WrapPanel>
-            <TextBlock Text="{Binding Name}" FontWeight="Medium" Margin="0,0,12,0"/>
+            <TextBlock Text="{Binding Title}" FontWeight="Medium" Margin="0,0,12,0"/>
             <TextBlock Text="On this PC" Visibility="{Binding Here}" FontSize="12" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
           </WrapPanel>
           <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
@@ -381,6 +391,30 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       </StackPanel>
     </Grid>
 
+    <Grid x:Name="SkillView" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="28,14,24,18">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel>
+        <Button x:Name="SkillBack" Tag="&#xE72B;" DockPanel.Dock="Right" Content="Back" AutomationProperties.Name="Back from the skills"/>
+        <TextBlock Style="{StaticResource Icon}" Text="&#xEA86;" FontSize="22" Margin="0,0,12,0"/>
+        <TextBlock Text="Agent skills" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <DockPanel Grid.Row="1" Margin="0,16,0,6">
+        <Button x:Name="SkillSearch" Tag="&#xE721;" DockPanel.Dock="Right" Content="Search" Style="{StaticResource Primary}" Margin="10,0,0,0" MinWidth="86" AutomationProperties.Name="Search the skills"/>
+        <TextBox x:Name="SkillTerm" Style="{StaticResource Input}" AutomationProperties.Name="Skill to search"/>
+      </DockPanel>
+      <TextBlock Grid.Row="2" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
+                 Text="Skills are instructions for coding agents such as Claude Code. They do not change the model in Docker. Anyone can publish one, so read it before you install it."/>
+      <StackPanel x:Name="FoundNote" Grid.Row="3" Margin="16,26,16,0" Visibility="Collapsed">
+        <TextBlock x:Name="FoundNoteIcon" Style="{StaticResource Icon}" FontSize="30" Foreground="#FFB4A8" Margin="0,0,0,10" HorizontalAlignment="Left"/>
+        <TextBlock x:Name="FoundNoteText" TextWrapping="Wrap"/>
+      </StackPanel>
+      <ListBox x:Name="Found" Grid.Row="3" ItemTemplate="{StaticResource SkillItem}" AutomationProperties.Name="Skills found"/>
+      <WrapPanel Grid.Row="4" Margin="0,6,0,0">
+        <Button x:Name="SkillPage" Tag="&#xE8A7;" Content="Read on skills.sh" Margin="0,8,8,0" IsEnabled="False"/>
+        <Button x:Name="SkillCopy" Tag="&#xE8C8;" Content="Copy the install command" Margin="0,8,0,0" IsEnabled="False"/>
+      </WrapPanel>
+    </Grid>
+
     <Grid x:Name="RankView" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="28,14,24,18">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel>
@@ -449,7 +483,10 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
             <TextBlock Style="{StaticResource Icon}" Text="&#xE9D5;"/>
             <TextBlock Text="Skills, tested on this PC" FontWeight="SemiBold"/>
           </StackPanel>
-          <Button x:Name="TestModel" Tag="&#xE768;" DockPanel.Dock="Bottom" Content="Test this model" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+          <WrapPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+            <Button x:Name="TestModel" Tag="&#xE768;" Content="Test this model" Style="{StaticResource Primary}" Margin="0,8,8,0"/>
+            <Button x:Name="OpenSkills" Tag="&#xEA86;" Content="Find skills" Margin="0,8,0,0" ToolTip="Search skills.sh for skills about this model, with npx skills"/>
+          </WrapPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="0,0,8,0">
               <ItemsControl x:Name="Skills" Focusable="False">
@@ -506,7 +543,7 @@ $ui = @{}
 $queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
 $sync = [hashtable]::Synchronized(@{ Cancelled = $false; Source = $null; Response = $null })
 $jobs = New-Object System.Collections.ArrayList
-$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Testing = ''; Info = $null; Tests = @{}; Ranking = @(); RankDate = ''; RankState = ''; RankFrom = 'chat'; RankFit = $false }
+$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Testing = ''; Info = $null; Tests = @{}; Ranking = @(); RankDate = ''; RankState = ''; RankFrom = 'chat'; RankFit = $false; SkillTerm = '' }
 $blocks = New-Object System.Collections.ArrayList
 $common = Join-Path $PSScriptRoot 'common.ps1'
 $dots = [string][char]0x2026
@@ -864,7 +901,8 @@ function Show-View([string]$Name) {
     $ui.AddView.Visibility = if ($Name -eq 'add') { 'Visible' } else { 'Collapsed' }
     $ui.InfoView.Visibility = if ($Name -eq 'info') { 'Visible' } else { 'Collapsed' }
     $ui.RankView.Visibility = if ($Name -eq 'rank') { 'Visible' } else { 'Collapsed' }
-    switch ($Name) { 'rank' { [void]$ui.RankBack.Focus() } 'add' { [void]$ui.Term.Focus() } 'chat' { [void]$ui.Prompt.Focus() } 'info' { [void]$ui.InfoBack.Focus() } }
+    $ui.SkillView.Visibility = if ($Name -eq 'skills') { 'Visible' } else { 'Collapsed' }
+    switch ($Name) { 'skills' { [void]$ui.SkillTerm.Focus() } 'rank' { [void]$ui.RankBack.Focus() } 'add' { [void]$ui.Term.Focus() } 'chat' { [void]$ui.Prompt.Focus() } 'info' { [void]$ui.InfoBack.Focus() } }
 }
 
 # The panel at the top of a new conversation: what to do, then the two keys to know
@@ -955,7 +993,7 @@ function Show-Facts($Facts, [string]$Note) {
     $state.Info.Ranked = $ranked
     $total = $state.Ranking.Count
     $Facts = [ordered]@{} + $Facts
-    $Facts['LLM Stats rank'] = if ($ranked -and $ranked.Rank -ne '-') { "$($ranked.Rank) of $total open models, score $($ranked.Score)" }
+    $Facts['LLM Stats rank'] = if ($ranked -and $ranked.Rank -ne '-') { "$($ranked.Rank) of $total, score $($ranked.Score)" }
         elseif ($state.RankState -eq 'failed') { 'Not available now' }
         elseif (-not $state.Ranking) { "Reading$dots" }
         elseif ($state.Info.Model -notmatch ':' -and -not $ranked) { 'Choose a version to see it' }
@@ -969,6 +1007,16 @@ function Get-Ranking {
     if ($state.RankState -in 'reading', 'done') { return }
     $state.RankState = 'reading'
     Start-Work 'ranking' $loadRanking (, $rankFile)
+}
+
+function Search-Skills {
+    $term = $ui.SkillTerm.Text.Trim()
+    if ($term -notmatch '^\w[\w .-]*$') { Set-Status 'Type one or more words made of letters and digits, such as gemma.' 'warning'; return }  # also keeps the command line safe
+    $state.SkillTerm = $term
+    $ui.Found.ItemsSource = $null
+    Set-Note 'Found'
+    Set-Status "Searching skills for $term$dots"
+    Start-Work 'skills' $findSkills (, $term)
 }
 
 function Show-Ranking {
@@ -1115,9 +1163,18 @@ function Receive-Message($Message) {
             $ui.HubLink.IsEnabled = [bool]$data.Links.Hub
             $ui.FaceLink.IsEnabled = [bool]$data.Links.Face
         }
+        'skills' {
+            if ($data.Term -ne $state.SkillTerm) { return }
+            $ui.Found.ItemsSource = @($data.Items)
+            if (@($data.Items).Count) { Set-Status "$(@($data.Items).Count) skills found for $($data.Term)." }
+            else {
+                Set-Status "No skill found for $($data.Term). Try another word." 'missing'
+                Set-Note 'Found' "No skill found for $($data.Term). Try another word, such as a task: translation, writing or code review." 'missing'
+            }
+        }
         'ranking' {
             $state.Ranking = @(Add-Logo $data.Models)
-            foreach ($item in $state.Ranking) { $item | Add-Member -Force -NotePropertyName Here -NotePropertyValue 'Collapsed' }
+            foreach ($item in $state.Ranking) { $item.Title = $item.Name; $item | Add-Member -Force -NotePropertyName Here -NotePropertyValue 'Collapsed' }
             $state.RankDate = $data.Date
             $state.RankState = 'done'
             Show-Ranking
@@ -1158,6 +1215,7 @@ function Receive-Message($Message) {
                 'machine' { foreach ($name in 'Cpu', 'Gpu', 'System', 'Language') { $ui["Pc$name"].Text = 'Unknown' }; return }
                 'details' { $ui.FactsNote.Text = $data.Text }
                 'test' { $state.Testing = '' }
+                'skills' { Set-Note 'Found' $data.Text $data.Kind }
                 'ranking' {
                     $state.RankState = 'failed'
                     $ui.RankNote.Text = $data.Text
@@ -1264,6 +1322,21 @@ try {
         $ui.Term.Text = [regex]::Match($ui.Ranks.SelectedItem.Id, '^[a-zA-Z]+').Value  # the family, such as gemma
         Show-View 'add'
         Start-Search
+    })
+    $ui.OpenSkills.Add_Click({
+        $family = [regex]::Match(($state.Info.Model -replace '^.*/', ''), '^(gpt-oss|[a-zA-Z]+)').Value.ToLower()  # such as gemma
+        Show-View 'skills'
+        if ($family -ne $state.SkillTerm) { $ui.SkillTerm.Text = $family; Search-Skills }
+    })
+    $ui.SkillBack.Add_Click({ Show-View 'info' })
+    $ui.SkillSearch.Add_Click({ Search-Skills })
+    $ui.SkillTerm.Add_KeyDown({ if ($_.Key -eq 'Return') { $_.Handled = $true; Search-Skills } })
+    $ui.Found.Add_SelectionChanged({ $ui.SkillPage.IsEnabled = $ui.SkillCopy.IsEnabled = $null -ne $ui.Found.SelectedItem })
+    $ui.SkillPage.Add_Click({ Start-Process $ui.Found.SelectedItem.Page })
+    $ui.SkillCopy.Add_Click({
+        $command = $ui.Found.SelectedItem.Command
+        try { [Windows.Clipboard]::SetText($command); Set-Status "Copied: $command" }
+        catch { Set-Status "The clipboard is busy. Type this command: $command" 'warning' }
     })
     $ui.RankSite.Add_Click({ Start-Process 'https://llm-stats.com/leaderboards/open-llm-leaderboard' })
     $ui.StatsLink.Add_Click({

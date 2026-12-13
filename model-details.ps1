@@ -273,3 +273,22 @@ function Find-Ranked([object[]]$Ranking, [string]$Model) {
     }
     return $found
 }
+
+# Searches skills.sh with its official tool, npx skills. It only searches: nothing is installed.
+$findSkills = {
+    param($term)
+    $npx = Get-Command npx.cmd -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $npx) { throw 'npx was not found on this PC. Install Node.js, then try again.' }
+    $env:DISABLE_TELEMETRY = '1'
+    $output = (& $npx.Source --yes skills find $term 2>&1 | Out-String) -replace '\x1b\[[0-9;?]*[A-Za-z]', ''
+    $found = @(foreach ($match in [regex]::Matches($output, '(?m)^\s*([\w.-]+/[\w.-]+)@(\S+)\s+([\d.,]+[KM]?) installs?\s*$')) {
+        $source = $match.Groups[1].Value
+        $skill = $match.Groups[2].Value
+        [pscustomobject]@{
+            Title = $skill; Detail = "From $source on GitHub"; Installs = if ($match.Groups[3].Value -eq '1') { '1 install' } else { "$($match.Groups[3].Value) installs" }
+            Page = "https://skills.sh/$source/$([uri]::EscapeDataString($skill))"; Command = "npx skills add $source@$skill"
+        }
+    })
+    if (-not $found.Count -and $output -notmatch '(?i)no skills') { throw 'The skills could not be searched. Check your Internet connection, then try again.' }
+    Send 'skills' @{ Term = $term; Items = $found }
+}
