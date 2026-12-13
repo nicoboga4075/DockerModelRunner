@@ -489,7 +489,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <DockPanel Grid.Column="2">
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
             <TextBlock Style="{StaticResource Icon}" Text="&#xE9D5;"/>
-            <TextBlock Text="Skills, tested on this PC" FontWeight="SemiBold"/>
+            <TextBlock Text="Capabilities" FontWeight="SemiBold"/>
           </StackPanel>
           <WrapPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
             <Button x:Name="TestModel" Tag="&#xE768;" Content="Test this model" Style="{StaticResource Primary}" Margin="0,8,8,0"/>
@@ -1093,7 +1093,7 @@ function Get-LastUse([string]$Model) {
 
 # The last use of each model in the list, without moving to another page
 function Show-LastUse {
-    foreach ($item in $ui.Models.ItemsSource) { $item.Used = "Last used: $((Get-LastUse $item.Value).ToLower())"; $item.UsedShown = 'Visible' }
+    foreach ($item in $ui.Models.ItemsSource) { $item.Used = (Get-LastUse $item.Value) -replace '^(Today|Yesterday|\d)', 'Last used: $1'; $item.UsedShown = 'Visible' }
     $state.Quiet = $true
     try { $ui.Models.Items.Refresh() } finally { $state.Quiet = $false }
 }
