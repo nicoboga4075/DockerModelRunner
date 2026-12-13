@@ -380,7 +380,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <Button x:Name="NewChat" Tag="&#xE8BD;" DockPanel.Dock="Right" Content="New chat" IsEnabled="False"/>
         <Button x:Name="ModelInfo" Tag="&#xE946;" DockPanel.Dock="Right" Content="Details" Margin="12,0,8,0" IsEnabled="False"/>
         <Grid Width="28" Height="28" Margin="0,0,12,0">
-          <TextBlock x:Name="ChatGlyph" Style="{StaticResource Icon}" Text="&#xE7B8;" FontSize="22" Margin="0" HorizontalAlignment="Center"/>
+          <TextBlock x:Name="ChatGlyph" Style="{StaticResource Icon}" Text="&#xE99A;" FontSize="22" Margin="0" HorizontalAlignment="Center"/>
           <Image x:Name="ChatLogo" RenderOptions.BitmapScalingMode="HighQuality"/>
         </Grid>
         <TextBlock x:Name="ChatTitle" Text="Choose a model" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -888,7 +888,7 @@ $onlineOnly = @(
     @('chatgpt|^gpt-?\s?\d', 'ChatGPT', 'OpenAI'))
 $logos = @{}
 
-# Adds the logo of its designer to each model, or a plain box when the designer is not in the list
+# Adds the logo of its designer to each model, or the robot icon when the designer is not in the list
 function Add-Logo([object[]]$Items) {
     foreach ($item in $Items) {
         $name = $item.Title -replace '^.*/', ''
@@ -908,14 +908,14 @@ function Add-Logo([object[]]$Items) {
                     $picture.EndInit()
                     $logos[$file] = $picture
                 }
-                catch { Write-Verbose "No logo: $file" }  # missing or damaged picture: the plain box is shown instead
+                catch { Write-Verbose "No logo: $file" }  # missing or damaged picture: the robot icon is shown instead
             }
             $image = $logos[$file]
         }
         if (-not $item.PSObject.Properties['Badge']) { $item | Add-Member -NotePropertyName Badge -NotePropertyValue 'Collapsed' }
         $item | Add-Member -Force -NotePropertyMembers @{
             Logo = $image
-            Glyph = if ($image) { '' } else { [string][char]0xE7B8 }
+            Glyph = if ($image) { '' } else { [string][char]0xE99A }
             Shares = 'Collapsed'; Used = ''; UsedShown = 'Collapsed'
             Publisher = if ($company) { $publishers[$company[1]] } else { '' }
             Company = if ($company) { $company[2] } else { 'Unknown designer' }
@@ -1486,7 +1486,7 @@ function Show-Gpu {
 function Connect-Docker {
     $ui.Messages.Children.Clear()
     $ui.ChatTitle.Text = 'Choose a model'
-    $ui.ChatGlyph.Text = [string][char]0xE7B8
+    $ui.ChatGlyph.Text = [string][char]0xE99A
     Set-Wait 'Models' $true
     Set-Wait 'Chat' $true
     Set-Status "Connecting to Docker$dots This can take a minute if Docker Desktop is closed."
