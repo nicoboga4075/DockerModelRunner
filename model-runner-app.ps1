@@ -23,6 +23,15 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
     <SolidColorBrush x:Key="Text" Color="#E8EEFF"/>
     <SolidColorBrush x:Key="Muted" Color="#A3B3DF"/>
 
+    <Style x:Key="Icon" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="FontWeight" Value="Normal"/>
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Margin" Value="0,0,9,0"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
     <Style TargetType="Button">
       <Setter Property="Foreground" Value="{StaticResource Text}"/>
       <Setter Property="Background" Value="{StaticResource PanelHover}"/>
@@ -106,6 +115,18 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         </Setter.Value>
       </Setter>
     </Style>
+    <DataTemplate x:Key="ModelItem">
+      <DockPanel>
+        <Grid Width="24" Height="24" Margin="0,0,11,0" ToolTip="{Binding Company}">
+          <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="19" Margin="0" HorizontalAlignment="Center"/>
+          <Image Source="{Binding Logo}" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Grid>
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
+        </StackPanel>
+      </DockPanel>
+    </DataTemplate>
     <Style TargetType="ListBoxItem">
       <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -153,11 +174,15 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 
     <Grid Grid.Row="1" Background="#0F1B44">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <TextBlock Text="Your models" FontSize="16" FontWeight="SemiBold" Margin="16,18,16,8"/>
-      <ListBox x:Name="Models" Grid.Row="1" AutomationProperties.Name="Your models"/>
+      <StackPanel Orientation="Horizontal" Margin="16,18,16,8">
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE7B8;" FontSize="18"/>
+        <TextBlock Text="Your models" FontSize="16" FontWeight="SemiBold"/>
+      </StackPanel>
+      <ListBox x:Name="Models" Grid.Row="1" ItemTemplate="{StaticResource ModelItem}" AutomationProperties.Name="Your models"/>
       <StackPanel Grid.Row="2" Margin="16,12,16,0">
         <DockPanel>
           <TextBlock x:Name="MemoryTotal" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE950;"/>
           <TextBlock Text="Memory" FontWeight="Medium"/>
         </DockPanel>
         <Grid Height="5" Margin="0,4,0,6">
@@ -171,6 +196,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <DockPanel><Border Width="9" Height="9" Margin="0,0,8,0" Background="#FFB454"/><TextBlock x:Name="MemoryHardwareText" FontSize="12" Foreground="{StaticResource Muted}"/></DockPanel>
         <DockPanel Margin="0,12,0,0">
           <TextBlock x:Name="DiskTotal" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+          <TextBlock Style="{StaticResource Icon}" Text="&#xEDA2;"/>
           <TextBlock Text="Disk" FontWeight="Medium"/>
         </DockPanel>
         <Grid Height="5" Margin="0,4,0,6">
@@ -218,7 +244,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
         <TextBlock x:Name="ResultsTitle" Text="Results" FontWeight="SemiBold" Margin="0,0,0,6"/>
         <TextBlock x:Name="TagsTitle" Grid.Column="2" Text="Versions that fit this PC" FontWeight="SemiBold" Margin="0,0,0,6"/>
-        <ListBox x:Name="Results" Grid.Row="1" AutomationProperties.Name="Results"/>
+        <ListBox x:Name="Results" Grid.Row="1" ItemTemplate="{StaticResource ModelItem}" AutomationProperties.Name="Results"/>
         <ListBox x:Name="Tags" Grid.Row="1" Grid.Column="2" AutomationProperties.Name="Versions"/>
       </Grid>
       <Button x:Name="Download" Tag="&#xE896;" Grid.Row="4" Content="Download" Style="{StaticResource Primary}" HorizontalAlignment="Right" Margin="0,14,0,0" MinWidth="140" IsEnabled="False"/>
@@ -401,6 +427,47 @@ function Update-Machine {
         @('Free', [double]$disk.AvailableFreeSpace, 'free'),
         @('Windows', [double]$hidden, 'kept for Windows'))
 }
+# Who designed each family of models: the first pattern found in the name wins, so derived models come before their base
+$companies = @(
+    @('deepseek', 'deepseek', 'DeepSeek'), @('nemotron|cosmos', 'nvidia', 'NVIDIA'), @('d1-omni|lfm', 'liquid', 'Liquid AI'),
+    @('mimo', 'xiaomi', 'Xiaomi'), @('pplx', 'perplexity', 'Perplexity'), @('tev1', 'together', 'Together AI'),
+    @('gemma', 'google', 'Google'), @('llama|muse', 'meta', 'Meta'), @('qwen|qwq|z-image', 'alibaba', 'Alibaba'),
+    @('mistral|ministral|magistral|devstral|mixtral', 'mistral', 'Mistral AI'), @('phi-?\d', 'microsoft', 'Microsoft'),
+    @('granite', 'ibm', 'IBM'), @('gpt-oss', 'openai', 'OpenAI'), @('glm', 'zai', 'Z.ai'), @('kimi', 'moonshot', 'Moonshot AI'),
+    @('smollm|smolvlm', 'huggingface', 'Hugging Face'), @('seed-oss', 'bytedance', 'ByteDance'), @('stable-diffusion', 'stability', 'Stability AI'),
+    @('snowflake|arctic', 'snowflake', 'Snowflake'), @('laguna', 'poolside', 'Poolside'), @('north-mini|command-?r|\baya', 'cohere', 'Cohere'),
+    @('molmo|olmo', 'ai2', 'Ai2'), @('flux', 'bfl', 'Black Forest Labs'), @('\bclef', 'cloudflare', 'Cloudflare'), @('strands', 'aws', 'Amazon Web Services'))
+$logos = @{}
+
+# Adds the logo of its designer to each model, or a plain box when the designer is not in the list
+function Add-Logo([object[]]$Items) {
+    foreach ($item in $Items) {
+        $name = $item.Title -replace '^.*/', ''
+        $company = $null
+        foreach ($entry in $companies) { if ($name -match $entry[0]) { $company = $entry; break } }
+        $image = $null
+        if ($company) {
+            $file = Join-Path $PSScriptRoot "assets\logos\$($company[1]).png"
+            if (-not $logos[$file] -and (Test-Path -LiteralPath $file)) {
+                $picture = New-Object Windows.Media.Imaging.BitmapImage
+                $picture.BeginInit()
+                $picture.UriSource = New-Object System.Uri $file
+                $picture.DecodePixelWidth = 96
+                $picture.CacheOption = 'OnLoad'
+                $picture.EndInit()
+                $logos[$file] = $picture
+            }
+            $image = $logos[$file]
+        }
+        $item | Add-Member -Force -NotePropertyMembers @{
+            Logo = $image
+            Glyph = if ($image) { '' } else { [string][char]0xE7B8 }
+            Company = if ($company) { $company[2] } else { 'Unknown designer' }
+        }
+        $item
+    }
+}
+
 # The stack of containers in the title bar: it lights up while a model answers or downloads
 function Initialize-Stack {
     $heights = 1, 2, 1, 3, 2, 4, 3, 5, 4, 6, 5, 6, 4, 6, 6, 5
@@ -538,7 +605,7 @@ function Receive-Message($Message) {
             $ui.AddModel.IsEnabled = $true
             $wanted = if ($state.Select) { $state.Select } else { $state.Model }
             $state.Select = ''
-            $list = @($data.Models)
+            $list = @(Add-Logo $data.Models)
             $ui.Models.ItemsSource = $list
             if ($list.Count -eq 0) { $ui.ChatTitle.Text = 'Add a model to start'; Show-View 'add'; Set-Status 'No model on this PC yet. Search for one to start.'; return }
             $pick = $list | Where-Object { $_.Value -eq $wanted -or $_.Value -like "${wanted}:*" } | Select-Object -First 1
@@ -547,7 +614,7 @@ function Receive-Message($Message) {
             Set-Status 'Ready'
         }
         'results' {
-            $ui.Results.ItemsSource = @($data.Items)
+            $ui.Results.ItemsSource = @(Add-Logo $data.Items)
             if (@($data.Items).Count) { Set-Status 'Choose a model to see its versions.' }
             else { Set-Status "No model found for $($data.Term). Try a shorter word." $true }
         }
