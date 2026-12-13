@@ -25,6 +25,39 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
     <SolidColorBrush x:Key="Text" Color="#E8EEFF"/>
     <SolidColorBrush x:Key="Muted" Color="#A3B3DF"/>
 
+    <Style x:Key="Spinner" TargetType="Ellipse">
+      <Setter Property="Width" Value="34"/><Setter Property="Height" Value="34"/>
+      <Setter Property="Stroke" Value="{StaticResource Signal}"/><Setter Property="StrokeThickness" Value="4"/>
+      <Setter Property="StrokeDashArray" Value="16 100"/><Setter Property="StrokeDashCap" Value="Round"/>
+      <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+      <Setter Property="RenderTransform"><Setter.Value><RotateTransform/></Setter.Value></Setter>
+      <Style.Triggers>
+        <Trigger Property="IsVisible" Value="True">
+          <Trigger.EnterActions>
+            <BeginStoryboard x:Name="Spin"><Storyboard><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard>
+          </Trigger.EnterActions>
+          <Trigger.ExitActions><StopStoryboard BeginStoryboardName="Spin"/></Trigger.ExitActions>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="Wait" TargetType="ContentControl">
+      <Setter Property="Focusable" Value="False"/><Setter Property="Visibility" Value="Collapsed"/><Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ContentControl">
+          <StackPanel><Ellipse Style="{StaticResource Spinner}"/><ContentPresenter HorizontalAlignment="Center" Margin="0,14,0,0"/></StackPanel>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="WaitLine" TargetType="ContentControl">
+      <Setter Property="Focusable" Value="False"/><Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ContentControl">
+          <StackPanel Orientation="Horizontal"><Ellipse Style="{StaticResource Spinner}" Width="20" Height="20" StrokeThickness="3" StrokeDashArray="12 100"/><ContentPresenter VerticalAlignment="Center" Margin="12,0,0,0"/></StackPanel>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+
     <DrawingImage x:Key="WindowsLogo">
       <DrawingImage.Drawing>
         <GeometryDrawing Brush="#1A8FE8">
@@ -306,6 +339,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <TextBlock Text="Your models" FontSize="16" FontWeight="SemiBold"/>
       </StackPanel>
       <ListBox x:Name="Models" Grid.Row="1" ItemTemplate="{StaticResource ModelItem}" AutomationProperties.Name="Your models"/>
+      <ContentControl x:Name="ModelsWait" Grid.Row="1" Style="{StaticResource Wait}" Content="Loading&#x2026;"/>
       <StackPanel Grid.Row="2" Margin="16,12,16,0">
         <DockPanel>
           <TextBlock x:Name="MemoryTotal" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
@@ -362,6 +396,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel x:Name="Messages" Margin="28,8,28,12"/>
       </ScrollViewer>
+      <ContentControl x:Name="ChatWait" Grid.Row="1" Style="{StaticResource Wait}" Content="Loading your models. This can take a minute if Docker Desktop is closed."/>
       <DockPanel Grid.Row="2" Margin="28,6,24,18">
         <Button x:Name="Send" Tag="&#xE724;" DockPanel.Dock="Right" Content="Send" Style="{StaticResource Primary}" Margin="10,0,0,0" MinWidth="86" VerticalAlignment="Bottom" IsEnabled="False"/>
         <TextBox x:Name="Prompt" Style="{StaticResource Input}" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="140" VerticalScrollBarVisibility="Auto" IsEnabled="False" AutomationProperties.Name="Your message"/>
@@ -401,7 +436,9 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           <TextBlock x:Name="TagsNoteText" TextWrapping="Wrap"/>
         </StackPanel>
         <ListBox x:Name="Results" Grid.Row="1" ItemTemplate="{StaticResource ModelItem}" AutomationProperties.Name="Results"/>
+        <ContentControl x:Name="ResultsWait" Grid.Row="1" Style="{StaticResource Wait}" Content="Searching Docker Hub&#x2026;"/>
         <ListBox x:Name="Tags" Grid.Row="1" Grid.Column="2" ItemTemplate="{StaticResource VersionItem}" AutomationProperties.Name="Versions"/>
+        <ContentControl x:Name="TagsWait" Grid.Row="1" Grid.Column="2" Style="{StaticResource Wait}" Content="Loading the versions&#x2026;"/>
       </Grid>
       <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
         <Button x:Name="ResultInfo" Tag="&#xE946;" Content="Details" AutomationProperties.Name="Details of the selected result" Margin="0,0,8,0" IsEnabled="False"/>
@@ -427,6 +464,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <TextBlock x:Name="FoundNoteText" TextWrapping="Wrap"/>
       </StackPanel>
       <ListBox x:Name="Found" Grid.Row="3" ItemTemplate="{StaticResource SkillItem}" AutomationProperties.Name="Skills found"/>
+      <ContentControl x:Name="FoundWait" Grid.Row="3" Style="{StaticResource Wait}" Content="Searching skills&#x2026;"/>
       <WrapPanel Grid.Row="4" Margin="0,6,0,0">
         <Button x:Name="SkillPage" Tag="&#xE8A7;" Content="Read on skills.sh" Margin="0,8,8,0" IsEnabled="False"/>
         <Button x:Name="SkillCopy" Tag="&#xE8C8;" Content="Copy the install command" Margin="0,8,0,0" IsEnabled="False"/>
@@ -442,6 +480,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       </DockPanel>
       <TextBlock x:Name="RankNote" Grid.Row="1" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,10"/>
       <ListBox x:Name="Ranks" Grid.Row="2" ItemTemplate="{StaticResource RankItem}" AutomationProperties.Name="Ranking"/>
+      <ContentControl x:Name="RanksWait" Grid.Row="2" Style="{StaticResource Wait}" Content="Reading the ranking&#x2026;"/>
       <WrapPanel Grid.Row="3" Margin="0,6,0,0">
         <Button x:Name="RankFilter" Tag="&#xE7F8;" Content="Only for this PC" Margin="0,8,8,0" IsEnabled="False"/>
         <Button x:Name="RankSearch" Tag="&#xE721;" Content="Find in Docker" Margin="0,8,8,0" IsEnabled="False"/>
@@ -506,12 +545,11 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
             <TextBlock Text="Capabilities" FontWeight="SemiBold"/>
           </StackPanel>
           <WrapPanel DockPanel.Dock="Bottom">
-            <Button x:Name="TestModel" Tag="&#xE768;" Content="Test this model" Style="{StaticResource Primary}" Margin="0,8,8,0"/>
             <Button x:Name="OpenSkills" Tag="&#xEA86;" Content="Find skills" Margin="0,8,0,0" ToolTip="Search skills.sh for skills about this model, with npx skills"/>
           </WrapPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="0,0,8,0">
-              <ItemsControl x:Name="Skills" Focusable="False">
+              <ItemsControl x:Name="Abilities" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
                     <DockPanel Margin="0,7" Background="Transparent" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
@@ -519,6 +557,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
                         <TextBlock Style="{StaticResource Icon}" Text="{Binding Won}" FontSize="18" Foreground="#FFC247" Margin="0"/>
                         <TextBlock Style="{StaticResource Icon}" Text="{Binding Lost}" FontSize="18" Foreground="#6478BF" Margin="0"/>
                       </StackPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Place}" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                       <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="15"/>
                       <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"/>
                     </DockPanel>
@@ -530,8 +569,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
                 <TextBlock x:Name="SpeedNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
               </DockPanel>
               <DockPanel Margin="0,10,0,0">
-                <TextBlock x:Name="SkillsIcon" Style="{StaticResource Icon}" FontSize="15" VerticalAlignment="Top" Margin="0,1,9,0"/>
-                <TextBlock x:Name="SkillsNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="AbilitiesIcon" Style="{StaticResource Icon}" FontSize="15" VerticalAlignment="Top" Margin="0,1,9,0"/>
+                <TextBlock x:Name="AbilitiesNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
               </DockPanel>
             </StackPanel>
           </ScrollViewer>
@@ -542,6 +581,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
     <Border Grid.Row="2" Grid.ColumnSpan="2" Background="{StaticResource Deep}">
       <DockPanel Margin="18,0">
         <TextBlock x:Name="Tokens" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+        <Ellipse x:Name="StatusSpin" Style="{StaticResource Spinner}" Width="14" Height="14" StrokeThickness="2" StrokeDashArray="12 100" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"/>
         <TextBlock x:Name="StatusIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center"/>
         <TextBlock x:Name="Status" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
@@ -566,14 +606,13 @@ $ui = @{}
 $queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
 $sync = [hashtable]::Synchronized(@{ Cancelled = $false; Source = $null; Response = $null })
 $jobs = New-Object System.Collections.ArrayList
-$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Testing = ''; Info = $null; Tests = @{}; Ranking = @(); RankDate = ''; RankState = ''; RankFrom = 'chat'; RankFit = $false; SkillTerm = ''; Usage = @{}; Session = @{}; Quiet = $false }
+$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Info = $null; Wait = $null; Ranking = @(); RankDate = ''; RankState = ''; RankFrom = 'chat'; RankFit = $false; SkillTerm = ''; Usage = @{}; Session = @{}; Quiet = $false }
 $blocks = New-Object System.Collections.ArrayList
 $common = Join-Path $PSScriptRoot 'common.ps1'
 $dots = [string][char]0x2026
 $sync.Common = $common
 $rankFile = Join-Path $PSScriptRoot 'llm-stats.json'  # the last ranking, kept for the day
 $usageFile = Join-Path $PSScriptRoot 'model-usage.json'  # tokens and last use of each model, counted by this app
-$testsFile = Join-Path $PSScriptRoot 'model-tests.json'  # the results of the skill tests
 
 # ---------- Background work: never blocks the window, answers through the queue ----------
 
@@ -691,7 +730,7 @@ $sendChat = {
         while (-not $sync.Cancelled -and $null -ne ($line = $reader.ReadLine())) {
             if (-not $line.StartsWith('data: ') -or $line -eq 'data: [DONE]') { continue }
             $chunk = $line.Substring(6) | ConvertFrom-Json
-            if ($chunk.usage) { $usage = @{ Model = $model; In = [long]$chunk.usage.prompt_tokens; Out = [long]$chunk.usage.completion_tokens } }
+            if ($chunk.usage) { $usage = @{ Model = $model; In = [long]$chunk.usage.prompt_tokens; Out = [long]$chunk.usage.completion_tokens; Speed = if ($chunk.timings.predicted_n -ge 10) { [Math]::Round([double]$chunk.timings.predicted_per_second, 1) } } }
             $piece = $chunk.choices
             if ($piece -and ($piece[0].delta.content -or $piece[0].delta.reasoning_content)) { $pieces++ }
             if ($piece -and $piece[0].delta.content) { Send 'token' $piece[0].delta.content }
@@ -720,6 +759,9 @@ function Set-Status([string]$Text, [string]$Problem = '') {
     $ui.Status.Text = $Text
     $ui.Status.ToolTip = $Text
     $ui.Status.Foreground = if ($Problem) { '#FFB4A8' } elseif ($kind -eq 'ok') { '#5FE39A' } else { '#A3B3DF' }
+    $waiting = $kind -in 'busy', 'download'
+    $ui.StatusSpin.Visibility = if ($waiting) { 'Visible' } else { 'Collapsed' }
+    $ui.StatusIcon.Visibility = if ($waiting) { 'Collapsed' } else { 'Visible' }
     $ui.StatusIcon.Text = Get-StatusGlyph $kind
     $ui.StatusIcon.Foreground = $ui.Status.Foreground
 }
@@ -729,6 +771,27 @@ function Set-Note([string]$List, [string]$Text = '', [string]$Problem = '') {
     $ui["${List}Note"].Visibility = if ($Text) { 'Visible' } else { 'Collapsed' }
     $ui["${List}NoteIcon"].Text = Get-StatusGlyph $Problem
     $ui["${List}NoteText"].Text = $Text
+}
+
+# Shows or hides the spinner of a list that is loading
+function Set-Wait([string]$List, [bool]$On) { $ui["${List}Wait"].Visibility = if ($On) { 'Visible' } else { 'Collapsed' } }
+
+# The spinner in the conversation, from the question to the first word of the answer; without text, removes it
+function Set-ReplyWait([string]$Text = '') {
+    if (-not $Text) {
+        if ($state.Wait) { $ui.Messages.Children.Remove($state.Wait); $state.Wait = $null }
+        if ($state.Reply) { $state.Reply.Parent.Visibility = 'Visible' }
+        return
+    }
+    if (-not $state.Wait) {
+        $state.Wait = New-Object Windows.Controls.ContentControl
+        $state.Wait.Style = $window.FindResource('WaitLine')
+        $state.Wait.Margin = '0,6,40,14'
+        $state.Reply.Parent.Visibility = 'Collapsed'
+        [void]$ui.Messages.Children.Add($state.Wait)
+        $ui.Scroll.ScrollToEnd()
+    }
+    $state.Wait.Content = $Text
 }
 
 # Shows a problem in the conversation, with a button to try again when that can help
@@ -880,7 +943,7 @@ function Initialize-Stack {
 }
 
 function Update-Stack {
-    $active = $state.Busy -or $state.Pulling -or $state.Testing
+    $active = $state.Busy -or $state.Pulling
     if (-not $active -and $state.Tick -eq 0) { return }
     $state.Tick = if ($active) { $state.Tick + 1 } else { 0 }
     $wave = [int][Math]::Floor($state.Tick / 2) % 24
@@ -915,18 +978,16 @@ function Add-Message([string]$Text, [bool]$Mine) {
 }
 
 function Update-Controls {
-    $ready = $state.Model -and -not $state.Testing
+    $ready = [bool]$state.Model
     $ui.Prompt.IsEnabled = $ready
     $ui.Send.IsEnabled = $ready
     $ui.Send.Tag = [string][char]$(if ($state.Busy) { 0xE71A } else { 0xE724 })  # stop or paper plane
     $ui.Send.Content = if ($state.Busy) { 'Stop' } else { 'Send' }
     $ui.NewChat.IsEnabled = $ready -and -not $state.Busy
-    $ui.Models.IsHitTestVisible = -not $state.Busy -and -not $state.Testing
+    $ui.Models.IsHitTestVisible = -not $state.Busy
     $ui.ModelInfo.IsEnabled = [bool]$state.Model
     $ui.ResultInfo.IsEnabled = $null -ne $ui.Results.SelectedItem
-    $ui.TestModel.IsEnabled = if ($state.Testing) { -not $sync.StopTest } else { $state.Info -and $state.Info.Installed -and -not $state.Busy }
-    $ui.TestModel.Tag = [string][char]$(if ($state.Testing) { 0xE71A } else { 0xE768 })  # stop or play
-    $ui.TestModel.Content = if ($state.Testing) { 'Stop the test' } else { 'Test this model' }    $ui.Download.IsEnabled = -not $state.Pulling -and $null -ne $ui.Tags.SelectedItem
+    $ui.Download.IsEnabled = -not $state.Pulling -and $null -ne $ui.Tags.SelectedItem
     $ui.Download.Content = if ($state.Pulling) { "Downloading$dots" } else { 'Download' }
 }
 
@@ -990,7 +1051,7 @@ function Send-Prompt {
         return
     }
     $text = $ui.Prompt.Text.Trim()
-    if (-not $text -or -not $state.Model -or $state.Testing) { return }
+    if (-not $text -or -not $state.Model) { return }
     $ui.Prompt.Clear()
     [void](Add-Message $text $true)
     $state.History += @{ role = 'user'; content = $text }
@@ -1000,6 +1061,7 @@ function Send-Prompt {
     $sync.Response = $null
     $sync.Source = New-Object System.Threading.CancellationTokenSource
     Set-Status "$($state.Model) is getting ready$dots"
+    Set-ReplyWait "$($state.Model) is getting ready$dots"
     Update-Controls
     Start-Work 'chat' $sendChat @($state.Model, $state.History)
 }
@@ -1014,7 +1076,6 @@ function Show-Details($Item, [string]$Model, [bool]$Installed, [string]$From) {
     $ui.HubLink.IsEnabled = $false
     Get-Ranking
     Show-Facts ([ordered]@{ 'Designed by' = $Item.Company }) "Reading the model card$dots"
-    Show-Skills
     Show-Usage
     Show-View 'info'
     Update-Controls
@@ -1035,12 +1096,14 @@ function Show-Facts($Facts, [string]$Note) {
         else { 'Not ranked' }
     $ui.Facts.ItemsSource = @($Facts.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Label = "$($_.Key)"; Text = "$($_.Value)"; Glyph = [string][char]$factIcons["$($_.Key)"] } })
     $ui.FactsNote.Text = $Note
+    Show-Abilities
 }
 
 # Asks for the ranking the first time it is needed, or again after a failure
 function Get-Ranking {
     if ($state.RankState -in 'reading', 'done') { return }
     $state.RankState = 'reading'
+    Set-Wait 'Ranks' $true
     Start-Work 'ranking' $loadRanking (, $rankFile)
 }
 
@@ -1050,6 +1113,7 @@ function Search-Skills {
     $state.SkillTerm = $term
     $ui.Found.ItemsSource = $null
     Set-Note 'Found'
+    Set-Wait 'Found' $true
     Set-Status "Searching skills for $term$dots"
     Start-Work 'skills' $findSkills (, $term)
 }
@@ -1057,8 +1121,7 @@ function Search-Skills {
 function Show-Ranking {
     $here = @($ui.Models.ItemsSource | Where-Object { $_ } | ForEach-Object { (Find-Ranked $state.Ranking $_.Value).Id } | Where-Object { $_ })
     foreach ($item in $state.Ranking) { $item.Here = if ($item.Id -in $here) { 'Visible' } else { 'Collapsed' } }
-    # About 0.6 byte per parameter in the usual Q4 versions, and the same limit as the search: half of the memory
-    $list = if ($state.RankFit) { $state.Ranking | Where-Object { -not $_.Closed -and $_.Parameters -gt 0 -and $_.Parameters * 0.6 -le $state.Memory / 2 } } else { $state.Ranking }
+    $list = if ($state.RankFit) { Get-Fitting } else { $state.Ranking }
     $ui.Ranks.ItemsSource = @($list)
     $ui.RankFilter.Content = if ($state.RankFit) { 'Show all models' } else { 'Only for this PC' }
     $ui.RankFilter.IsEnabled = [bool]$state.Ranking
@@ -1070,7 +1133,7 @@ function Read-Usage {
     if (-not (Test-Path -LiteralPath $usageFile)) { return }
     try {
         foreach ($entry in (Get-Content -LiteralPath $usageFile -Raw | ConvertFrom-Json).PSObject.Properties) {
-            $state.Usage[$entry.Name] = @{ Last = "$($entry.Value.Last)"; In = [long]$entry.Value.In; Out = [long]$entry.Value.Out }
+            $state.Usage[$entry.Name] = @{ Last = "$($entry.Value.Last)"; In = [long]$entry.Value.In; Out = [long]$entry.Value.Out; Speed = [double]$entry.Value.Speed }
         }
     }
     catch { Write-Verbose 'Unreadable counts: they start again from zero' }
@@ -1083,6 +1146,7 @@ function Add-Usage($Data) {
         $counts[$Data.Model].Out += $Data.Out
         $counts[$Data.Model].Last = [DateTime]::Now.ToString('yyyy-MM-dd HH:mm')
     }
+    if ($Data.Speed) { $state.Usage[$Data.Model].Speed = $Data.Speed }
     try { [IO.File]::WriteAllText($usageFile, ($state.Usage | ConvertTo-Json -Depth 3)) } catch { Write-Verbose 'The counts could not be saved this time' }
     Show-Usage
     Show-LastUse
@@ -1126,6 +1190,9 @@ function Show-Usage {
     $model = $state.Info.Model
     $count = $state.Usage[$model]
     $ui.UsageBox.Visibility = if ($state.Info.Installed -or $count) { 'Visible' } else { 'Collapsed' }
+    $speed = [double]$count.Speed
+    $ui.SpeedLine.Visibility = if ($speed) { 'Visible' } else { 'Collapsed' }
+    $ui.SpeedNote.Text = [string]::Format([cultureinfo]::InvariantCulture, 'Last answer on this PC: {0:0.#} tokens per second, about {1:0} words per minute', $speed, $speed * 45)
     $ranked = $state.Info.Ranked
     $opus = $state.Ranking | Where-Object Id -eq 'claude-opus-5-5' | Select-Object -First 1
     $rows = [ordered]@{
@@ -1138,39 +1205,37 @@ function Show-Usage {
     $ui.Usage.ItemsSource = @($rows.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Label = $_.Key; Text = "$($_.Value)"; Glyph = [string][char]$factIcons[$_.Key] } })
 }
 
-function Show-Skills {
-    $test = $state.Tests[$state.Info.Model]
-    $ui.Skills.ItemsSource = @(foreach ($name in $skills.Keys) {
-        $score = if ($test) { $test.Skills.$name }
-        $missed = @($score.Missed) -join ', '
-        $stars = if ($score) { [int][Math]::Round(5 * $score.Passed / $score.Total) } else { 0 }
-        [pscustomobject]@{
-            Name = $name; Glyph = [string][char]$skills[$name]
-            Won = ([string][char]0xE735) * $stars; Lost = ([string][char]0xE734) * (5 - $stars)  # full and empty stars
-            Tip = if (-not $score) { "${name}: not tested yet" } elseif ($missed) { "${name}: $($score.Passed) right answers out of $($score.Total). Missed: $missed" } else { "${name}: every answer was right" }
+# The models of the ranking that can run here: about 0.6 byte per parameter in the usual Q4 versions, and the same limit as the search, half of the memory
+function Get-Fitting {
+    $state.Ranking | Where-Object { -not $_.Closed -and $_.Parameters -gt 0 -and $_.Parameters * 0.6 -le $state.Memory / 2 }
+}
+
+# The abilities measured by LLM Stats. The stars compare the model with those that can run on this PC; the place counts all models.
+function Show-Abilities {
+    $ranked = $state.Info.Ranked
+    $fitting = if ($ranked) { @(Get-Fitting) }
+    $known = 0
+    $ui.Abilities.ItemsSource = @(foreach ($name in $abilities.Keys) {
+        $score = if ($ranked) { $ranked.Abilities.$name }
+        $row = [pscustomobject]@{ Name = $name; Glyph = [string][char]$abilities[$name]; Won = ''; Lost = ''; Place = 'Not published'; Tip = "${name}: LLM Stats has no score for this model" }
+        if ($null -ne $score) {
+            $known++
+            $place = 1; $count = 0
+            foreach ($model in $state.Ranking) { $other = $model.Abilities.$name; if ($null -ne $other) { $count++; if ($other -gt $score) { $place++ } } }
+            $below = 0; $others = 0
+            foreach ($model in $fitting) { $other = $model.Abilities.$name; if ($null -ne $other -and $model.Id -ne $ranked.Id) { $others++; if ($other -lt $score) { $below++ } } }
+            $stars = if ($others) { [Math]::Min(5, 1 + [int][Math]::Floor(5 * $below / $others)) } else { 0 }
+            $row.Won = ([string][char]0xE735) * $stars; $row.Lost = ([string][char]0xE734) * (5 - $stars)  # full and empty stars
+            $row.Place = "$place of $count"
+            $row.Tip = [string]::Format([cultureinfo]::InvariantCulture, '{0}: score {1:0.0}, number {2} of {3} models. Better than {4} of the {5} other models that can run on this PC.', $name, $score, $place, $count, $below, $others)
         }
+        $row
     })
-    $ui.SpeedLine.Visibility = if ($test.Speed -gt 0) { 'Visible' } else { 'Collapsed' }
-    $ui.SpeedNote.Text = [string]::Format([cultureinfo]::InvariantCulture, 'Speed: {0:0.#} tokens per second, about {1:0} words per minute', [double]$test.Speed, $test.Speed * 45)
-    $ui.SkillsIcon.Text = [string][char]$(if ($test) { 0xE787 } elseif ($state.Info.Installed) { 0xE946 } else { 0xE896 })  # calendar, information or download
-    $ui.SkillsNote.Text = if ($test) { "Tested on $($test.Date) with $($questions.Count) short questions: a first idea, not a full evaluation" }
-    elseif ($state.Info.Installed) { "$($questions.Count) short questions, checked automatically. It takes one to several minutes, and nothing leaves this PC." }
-    else { 'Download this model to test it on this PC. Until then, its Hugging Face page gives the results published by its designer.' }
-}
-
-function Switch-Test {
-    if ($state.Testing) { $sync.StopTest = $true; Set-Status "Stopping after this question$dots"; Update-Controls; return }
-    $sync.StopTest = $false
-    $state.Testing = $state.Info.Model
-    Set-Status "Testing $($state.Testing)$dots"
-    Update-Controls
-    Start-Work 'test' $testModel @($state.Testing, $questions)
-}
-
-function Read-Tests {
-    if (-not (Test-Path -LiteralPath $testsFile)) { return }
-    try { foreach ($entry in (Get-Content -LiteralPath $testsFile -Raw | ConvertFrom-Json).PSObject.Properties) { $state.Tests[$entry.Name] = $entry.Value } }
-    catch { Write-Verbose 'Unreadable results: the models can be tested again' }
+    $ui.AbilitiesIcon.Text = [string][char]0xE946
+    $ui.AbilitiesNote.Text = if ($known) { "The stars compare it with the open models that can run on this PC, the numbers with all models. Source: llm-stats.com, read on $($state.RankDate)." }
+    elseif ($state.RankState -eq 'failed') { 'The scores of LLM Stats cannot be read. Check your Internet connection.' }
+    elseif (-not $state.Ranking) { "Reading the scores of LLM Stats$dots" }
+    else { 'LLM Stats has no scores for this model. Its Hugging Face page may give the results published by its designer.' }
 }
 
 function Start-Download([string]$Name) {
@@ -1190,11 +1255,14 @@ function Start-Search {
     $ui.Tags.ItemsSource = $null
     Set-Note 'Results'
     Set-Note 'Tags'
+    Set-Wait 'Tags' $false
+    Set-Wait 'Results' $true
     Set-Status "Searching for $term$dots"
     Start-Work 'search' $searchHub @($term, $state.Memory)
 }
 
 function Complete-Reply {
+    Set-ReplyWait
     if ($state.Reply -and $state.Reply.Text) { $state.History += @{ role = 'assistant'; content = $state.Reply.Text } }
     elseif ($state.History.Count) {
         $state.History = @($state.History | Select-Object -SkipLast 1)
@@ -1210,6 +1278,8 @@ function Receive-Message($Message) {
     $data = $Message.Data
     switch ($Message.Type) {
         'models' {
+            Set-Wait 'Models' $false
+            Set-Wait 'Chat' $false
             Update-Machine
             $state.OnCpu = $data.OnCpu
             Show-Gpu
@@ -1231,6 +1301,7 @@ function Receive-Message($Message) {
             Set-Status 'Ready'
         }
         'results' {
+            Set-Wait 'Results' $false
             $ui.Results.ItemsSource = @(Add-Logo $data.Items)
             if (@($data.Items).Count) { Set-Status 'Choose a model to see its versions.' }
             else {
@@ -1244,6 +1315,7 @@ function Receive-Message($Message) {
         }
         'tags' {
             if ($data.Repo -ne $state.Repo) { return }
+            Set-Wait 'Tags' $false
             $model = @($ui.Results.ItemsSource) | Where-Object { $_.Value -eq $data.Repo } | Select-Object -First 1
             foreach ($item in $data.Items) {
                 $item | Add-Member -Force -NotePropertyMembers @{ Logo = $model.Logo; Glyph = $model.Glyph; Company = $model.Company; Shares = 'Collapsed' }
@@ -1274,6 +1346,7 @@ function Receive-Message($Message) {
         }
         'skills' {
             if ($data.Term -ne $state.SkillTerm) { return }
+            Set-Wait 'Found' $false
             $ui.Found.ItemsSource = @($data.Items)
             if (@($data.Items).Count) { Set-Status "$(@($data.Items).Count) skills found for $($data.Term)." }
             else {
@@ -1287,20 +1360,9 @@ function Receive-Message($Message) {
             foreach ($item in $state.Ranking) { $item.Title = $item.Name; $item | Add-Member -Force -NotePropertyName Here -NotePropertyValue 'Collapsed' }
             $state.RankDate = $data.Date
             $state.RankState = 'done'
+            Set-Wait 'Ranks' $false
             Show-Ranking
             if ($state.Info) { Show-Facts $state.Info.Facts $state.Info.Note; Show-Usage }
-        }
-        'testing' { if (-not $sync.StopTest) { Set-Status "$data$dots" } }
-        'tested' {
-            $state.Testing = ''
-            if ($data) {
-                $state.Tests[$data.Model] = $data
-                $state.Tests | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $testsFile -Encoding ascii
-                Set-Status "$($data.Model) is tested."
-            }
-            else { Set-Status 'The test was stopped.' }
-            if ($state.Info) { Show-Skills }
-            Update-Controls
         }
         'progress' { Set-Status "Downloading $($state.Pulling): $data" }
         'pulled' {
@@ -1310,11 +1372,14 @@ function Receive-Message($Message) {
             Update-Controls
             Start-Work 'models' $loadModels @()
         }
-        'thinking' { Set-Status "$($state.Model) is thinking$dots" }
+        'thinking' {
+            Set-Status "$($state.Model) is thinking$dots"
+            if ($state.Wait) { Set-ReplyWait "$($state.Model) is thinking$dots" }
+        }
         'token' {
             if (-not $state.Reply) { return }
             $atEnd = $ui.Scroll.VerticalOffset -ge $ui.Scroll.ScrollableHeight - 40
-            if (-not $state.Reply.Text) { Set-Status "$($state.Model) is answering$dots" }
+            if (-not $state.Reply.Text) { Set-ReplyWait; Set-Status "$($state.Model) is answering$dots" }
             $state.Reply.AppendText($data)
             if ($atEnd) { $ui.Scroll.ScrollToEnd() }
         }
@@ -1324,19 +1389,21 @@ function Receive-Message($Message) {
                 'disk' { return }  # the gauge simply keeps two parts
                 'machine' { foreach ($name in 'Cpu', 'Gpu', 'System', 'Language') { $ui["Pc$name"].Text = 'Unknown' }; return }
                 'details' { $ui.FactsNote.Text = $data.Text }
-                'test' { $state.Testing = '' }
-                'skills' { Set-Note 'Found' $data.Text $data.Kind }
+                'skills' { Set-Wait 'Found' $false; Set-Note 'Found' $data.Text $data.Kind }
                 'ranking' {
                     $state.RankState = 'failed'
+                    Set-Wait 'Ranks' $false
                     $ui.RankNote.Text = $data.Text
                     if ($state.Info) { Show-Facts $state.Info.Facts $state.Info.Note }
                     if ($ui.RankView.Visibility -ne 'Visible') { return }  # secondary information: no alarm on the other pages
                 }
                 'chat' { Complete-Reply; Add-Problem $data.Text $data.Kind }
                 'pull' { $state.Pulling = '' }
-                'search' { Set-Note 'Results' $data.Text $data.Kind }
-                'tags' { Set-Note 'Tags' $data.Text $data.Kind }
+                'search' { Set-Wait 'Results' $false; Set-Note 'Results' $data.Text $data.Kind }
+                'tags' { Set-Wait 'Tags' $false; Set-Note 'Tags' $data.Text $data.Kind }
                 'models' {
+                    Set-Wait 'Models' $false
+                    Set-Wait 'Chat' $false
                     if (-not $state.Model) {
                         $ui.ChatTitle.Text = 'No connection to Docker'
                         $ui.ChatLogo.Source = $null
@@ -1378,6 +1445,8 @@ function Connect-Docker {
     $ui.Messages.Children.Clear()
     $ui.ChatTitle.Text = 'Choose a model'
     $ui.ChatGlyph.Text = [string][char]0xE7B8
+    Set-Wait 'Models' $true
+    Set-Wait 'Chat' $true
     Set-Status "Connecting to Docker$dots This can take a minute if Docker Desktop is closed."
     Start-Work 'models' $loadModels @()
 }
@@ -1410,7 +1479,6 @@ try {
     }
     Initialize-Stack
     Update-Machine
-    Read-Tests
     Read-Usage
     Show-Usage
 
@@ -1424,7 +1492,7 @@ try {
         Update-Controls
         Show-View 'chat'
     })
-    $ui.Models.Add_PreviewKeyDown({ if (($state.Busy -or $state.Testing) -and $_.Key -ne 'Tab') { $_.Handled = $true } })
+    $ui.Models.Add_PreviewKeyDown({ if ($state.Busy -and $_.Key -ne 'Tab') { $_.Handled = $true } })
     $ui.AddModel.Add_Click({ Show-View 'add' })
     $ui.Back.Add_Click({ Show-View 'chat' })
     $ui.ModelInfo.Add_Click({ Show-Details $ui.Models.SelectedItem $state.Model $true 'chat' })
@@ -1471,7 +1539,6 @@ try {
         Start-Process $(if ($ranked) { "https://llm-stats.com/models/$([uri]::EscapeDataString($ranked.Id))" } else { 'https://llm-stats.com/leaderboards/llm-leaderboard' })
     })
     $ui.InfoBack.Add_Click({ Show-View $state.Info.From })
-    $ui.TestModel.Add_Click({ Switch-Test })
     $ui.FaceLink.Add_Click({ Start-Process $state.Info.Links.Face })
     $ui.HubLink.Add_Click({ Start-Process $state.Info.Links.Hub })
     $ui.NewChat.Add_Click({ Reset-Chat; [void]$ui.Prompt.Focus() })
@@ -1491,6 +1558,7 @@ try {
         $ui.Tags.ItemsSource = $null
         Update-Controls
         Set-Note 'Tags'
+        Set-Wait 'Tags' $true
         Set-Status "Loading the versions of $($item.Title)$dots"
         Start-Work 'tags' $loadTags @($item.Value, $state.Memory)
     })

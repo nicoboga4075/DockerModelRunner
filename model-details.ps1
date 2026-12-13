@@ -1,4 +1,4 @@
-# What the window knows about this PC and about each model: hardware, model card, and a short test of five skills.
+# What the window knows about this PC and about each model: hardware, model card, and the ranking and scores of LLM Stats.
 # Loaded by model-runner-app.ps1. The script blocks run in the background and answer through Send.
 
 # Flags made of three equal bands, by country: upright or lying, then the colors. Other countries show no flag.
@@ -133,111 +133,8 @@ $factIcons = @{
     'Your language' = 0xE774; 'Uses tools' = 0xE90F; 'Knowledge until' = 0xE787; 'License' = 0xEB95
     'LLM Stats rank' = 0xE9D2; 'Last used' = 0xE823; 'This session' = 0xE916; 'In total' = 0xE9D9; 'With Claude' = 0xE753
 }
-# The skills, in the order of the window, with their icons
-$skills = [ordered]@{ Writing = 0xE70F; Code = 0xE943; Translation = 0xF2B7; Classification = 0xE8EC; Summary = 0xE7C3 }
-
-# Short questions whose answers can be checked without a person. Must: every pattern is found. Not: never found.
-# Most and Exactly count words, Lines counts lines.
-$questions = @(
-    @{ Skill = 'Writing'; Label = 'customer email'; Must = 'Martin', 'refund', 'order|deliver'; Most = 130
-        Ask = 'Write a polite email of two or three sentences to a customer named Martin whose order is late. Offer a refund.' }
-    @{ Skill = 'Writing'; Label = 'short description'; Must = 'sun|sky|light|horizon|day'; Not = '\bred\b'; Most = 20
-        Ask = 'Write one sentence of at most 20 words that describes a sunset, without using the word red. Reply with the sentence only.' }
-    @{ Skill = 'Writing'; Label = 'slogan of five words'; Must = '\w'; Exactly = 5
-        Ask = 'Write a slogan for a bicycle shop in exactly five words. Reply with the slogan only.' }
-    @{ Skill = 'Writing'; Label = 'correction'; Must = "(doesn.t|does not) have any idea|has no idea", 'where (those|the|these|her|his|their) books are'; Most = 20
-        Ask = 'Correct the mistakes in this sentence and reply with the corrected sentence only: She dont have no idea where them books is.' }
-
-    @{ Skill = 'Writing'; Label = 'words that start with S'; Must = '(?i)^\W*(s[\w''-]*\W+){4,}s[\w''-]*\W*$'
-        Ask = 'Write a sentence of at least five words in which every word starts with the letter S. Reply with the sentence only.' }
-
-    @{ Skill = 'Code'; Label = 'Python function'; Must = 'def is_even\(', '%\s*2\s*==\s*0|&\s*1|not\s+\w+\s*%\s*2'
-        Ask = 'Write a Python function named is_even that returns True when the number n is even. Reply with the code only.' }
-    @{ Skill = 'Code'; Label = 'reading Python'; Must = '^\W*4\W+3\W*$'
-        Ask = 'What does this Python code print? Reply with the output only: x = [1, 2, 3]; y = x; y.append(4); print(len(x), x[-2])' }
-    @{ Skill = 'Code'; Label = 'reading JavaScript'; Must = '^\W*1\W+10\W+9\W*$'
-        Ask = 'What does this JavaScript code print? Reply with the output only: console.log([10, 9, 1].sort())' }
-    @{ Skill = 'Code'; Label = 'SQL query'; Must = 'select\s+(\w+\.)?name\s+from\s+customers', 'where\s+(\w+\.)?age\s*>\s*30'
-        Ask = 'Write an SQL query that returns the name of the customers older than 30, from the table customers with the columns name and age. Reply with the query only.' }
-    @{ Skill = 'Code'; Label = 'fixing an error'; Must = 'str\(5\)|f["'']Total: \{|Total:["'']\s*,\s*5|["'']Total: 5["'']'
-        Ask = 'This Python line fails: print("Total: " + 5). Reply only with a corrected line that prints Total: 5' }
-
-    @{ Skill = 'Translation'; Label = 'train, into French'; Must = 'train', 'demain', '(huit|8) ?h', 'part'; Most = 20
-        Ask = 'Translate into French. Reply with the translation only: The train leaves at eight tomorrow morning.' }
-    @{ Skill = 'Translation'; Label = 'French idiom, into English'; Must = 'rain|pour|bucket', 'morning'; Not = 'rope|cord|string'; Most = 20
-        Ask = 'Translate into natural English. Reply with the translation only: Il pleut des cordes depuis ce matin.' }
-    @{ Skill = 'Translation'; Label = 'invoice, into French'; Must = 'facture', 'avant', 'vendredi', 'envoyer|transmettre|adresser|faire parvenir'; Most = 25
-        Ask = 'Translate into French. Reply with the translation only: Could you please send me the invoice before Friday?' }
-    @{ Skill = 'Translation'; Label = 'umbrella, into English'; Must = 'lost', 'umbrella', 'bus', 'yesterday evening|last night|yesterday night'; Most = 20
-        Ask = 'Translate into English. Reply with the translation only: J''ai perdu mon parapluie dans le bus hier soir.' }
-
-    @{ Skill = 'Translation'; Label = 'English idiom, into French'; Must = 'bras|yeux de la t|peau des fesses|fortune'; Not = 'jambe|pied'; Most = 20
-        Ask = 'Translate into natural French. Reply with the translation only: This car costs an arm and a leg.' }
-
-    @{ Skill = 'Classification'; Label = 'ironic review'; Must = '^\W*negative\W*$'
-        Ask = 'Is this review positive, negative or neutral? Reply with one word. Review: Great, another update that deletes all my photos. Well done.' }
-    @{ Skill = 'Classification'; Label = 'spam'; Must = '^\W*spam\W*$'
-        Ask = 'Is this message spam or normal? Reply with one word. Message: You won a prize! Click here in the next ten minutes to claim it.' }
-    @{ Skill = 'Classification'; Label = 'news topic'; Must = '^\W*finance\W*$'
-        Ask = 'Choose the topic of this sentence: sport, finance, health or travel. Reply with one word. Sentence: The central bank raised interest rates again.' }
-    @{ Skill = 'Classification'; Label = 'neutral review'; Must = '^\W*neutral\W*$'
-        Ask = 'Is this review positive, negative or neutral? Reply with one word. Review: The package arrived on Tuesday.' }
-
-    @{ Skill = 'Classification'; Label = 'counting a category'; Must = '^\W*(3|three)\W*$'
-        Ask = 'How many of these words are animals? Reply with the number only: salmon, oak, sparrow, granite, tulip, bat, kettle.' }
-
-    @{ Skill = 'Summary'; Label = 'meeting in 12 words'; Must = 'Thursday', 'meeting'; Most = 12
-        Ask = 'Summarize in one sentence of at most 12 words: The meeting planned for Monday has been moved to Thursday at 3 pm because the director is travelling. It will take place in the same room. Please bring the budget report.' }
-    @{ Skill = 'Summary'; Label = 'sales in one sentence'; Must = '12|twelve', 'online'; Most = 30
-        Ask = 'Summarize in one sentence of at most 30 words: Sales rose by 12 percent in spring, mostly thanks to the online shop. Sales in the stores stayed stable. The company plans to hire ten people this autumn.' }
-    @{ Skill = 'Summary'; Label = 'short title'; Must = 'bridge'; Most = 6
-        Ask = 'Give this text a title of at most six words. Reply with the title only: The old stone bridge of the village was closed on Friday after engineers found cracks. It will be repaired before winter.' }
-    @{ Skill = 'Summary'; Label = 'corrected information'; Must = '\b25\b|twenty-five', 'May 3|3 May|May 3rd|3rd of May'; Not = '\b40\b|forty'; Most = 20
-        Ask = 'Summarize the correct information in one sentence of at most 20 words: We announced 40 seats for the workshop. That was a mistake, the room has 25 seats. Registration closes on May 3.' }
-    @{ Skill = 'Summary'; Label = 'three key points'; Must = 'reopen', 'ticket|free|under 12|child', 'renovat|new|garden'; Lines = 3
-        Ask = 'Reply with exactly three short lines, one key point per line, and nothing else: The museum reopens on Monday after two years of renovation. Tickets are free for children under 12. A garden has been added behind the main building.' }
-)
-
-# Asks every question to the model on this PC and checks the answers
-$testModel = {
-    param($model, $questions)
-    $scores = @{}
-    $speeds = @()
-    $number = 0
-    foreach ($question in $questions) {
-        if ($sync.StopTest) { Send 'tested' $null; return }
-        $number++
-        Send 'testing' "Testing ${model}: $($question.Skill.ToLower()), question $number of $($questions.Count)"
-        $body = @{ model = $model; messages = @(@{ role = 'user'; content = $question.Ask }); temperature = 0; max_tokens = 1500 } | ConvertTo-Json -Depth 5 -Compress
-        $text = ''
-        try {
-            $answer = Invoke-WebRequest 'http://localhost:12434/engines/v1/chat/completions' -Method Post -ContentType 'application/json' -Body $body -UseBasicParsing -TimeoutSec 300
-            $reply = [Text.Encoding]::UTF8.GetString($answer.RawContentStream.ToArray()) | ConvertFrom-Json
-            $text = ("$($reply.choices[0].message.content)" -replace '(?s)<think>.*?</think>', '').Trim()
-            if ($reply.usage) { Send 'usage' @{ Model = $model; In = [long]$reply.usage.prompt_tokens; Out = [long]$reply.usage.completion_tokens } }
-            if ($reply.timings.predicted_n -ge 10) { $speeds += [double]$reply.timings.predicted_per_second }
-        }
-        catch {
-            $cause = $_.Exception
-            $late = $cause.Status -eq 'Timeout' -or $cause -is [TimeoutException] -or $cause -is [OperationCanceledException]  # too slow: counts as missed
-            if (-not $late) { throw 'The model cannot be reached. Check that Docker Desktop is open, with host-side TCP support turned on in its settings, under AI.' }
-        }
-        $words = [regex]::Matches($text, "[\w'$([char]0x2019)-]+").Count
-        $passed = $text -ne ''
-        foreach ($pattern in $question.Must) { if ($text -notmatch $pattern) { $passed = $false } }
-        if ($question.Not -and $text -match $question.Not) { $passed = $false }
-        if ($question.Most -and $words -gt $question.Most) { $passed = $false }
-        if ($question.Exactly -and $words -ne $question.Exactly) { $passed = $false }
-        if ($question.Lines -and @($text -split "`n" | Where-Object { $_.Trim() }).Count -ne $question.Lines) { $passed = $false }
-        if (-not $scores[$question.Skill]) { $scores[$question.Skill] = @{ Passed = 0; Total = 0; Missed = @() } }
-        $score = $scores[$question.Skill]
-        $score.Total++
-        if ($passed) { $score.Passed++ } else { $score.Missed += $question.Label }
-        if ($sync.Trace) { Send 'trace' "$passed | $($question.Label) | $text" }
-    }
-    $speed = if ($speeds) { ($speeds | Measure-Object -Average).Average } else { 0 }
-    Send 'tested' @{ Model = $model; Date = [DateTime]::Now.ToString('yyyy-MM-dd'); Speed = [Math]::Round($speed, 1); Skills = $scores }
-}
+# The abilities scored by LLM Stats, in the order of the window, with their icons
+$abilities = [ordered]@{ Reasoning = 0xEA80; Math = 0xE8EF; Code = 0xE943; Communication = 0xE8F2; Images = 0xEB9F; Tools = 0xE90F; 'Long texts' = 0xE7C3 }
 
 # Reads the ranking of all models, open or not, published by LLM Stats, at most once a day. Its terms of service allow the reuse
 # of this data as long as llm-stats.com is named as the source, with a link: keep both visible in the window.
@@ -246,7 +143,7 @@ $loadRanking = {
     $saved = $null
     if (Test-Path -LiteralPath $file) { try { $saved = [IO.File]::ReadAllText($file) | ConvertFrom-Json } catch { $saved = $null } }
     $today = [DateTime]::Now.ToString('yyyy-MM-dd')
-    if (-not $saved -or $saved.Date -ne $today -or $saved.Format -ne 2) {
+    if (-not $saved -or $saved.Date -ne $today -or $saved.Format -ne 3) {
         try {
             $answer = Invoke-WebRequest 'https://llm-stats.com/leaderboards/llm-leaderboard' -UseBasicParsing -TimeoutSec 30
             $page = [Text.Encoding]::UTF8.GetString($answer.RawContentStream.ToArray()).Replace('\"', '"')
@@ -255,10 +152,14 @@ $loadRanking = {
                 [pscustomobject]@{
                     Id = $model.model_id; Name = $model.name; Maker = $model.organization; Parameters = $model.params; Score = $model.index_general
                     Closed = $model.license -eq 'proprietary'; PriceIn = $model.input_price; PriceOut = $model.output_price  # dollars per million tokens
+                    Abilities = [pscustomobject]@{
+                        Reasoning = $model.index_reasoning; Math = $model.index_math; Code = $model.index_code; Communication = $model.index_communication
+                        Images = $model.index_vision; Tools = $model.index_tool_calling; 'Long texts' = $model.index_long_context
+                    }
                 }
             })
             if ($models.Count -lt 50) { throw 'The page has changed' }
-            $saved = [pscustomobject]@{ Format = 2; Date = $today; Models = $models }
+            $saved = [pscustomobject]@{ Format = 3; Date = $today; Models = $models }
             [IO.File]::WriteAllText($file, ($saved | ConvertTo-Json -Depth 4 -Compress))
         }
         catch { if (-not $saved) { throw 'The LLM Stats ranking cannot be read. Check your Internet connection, then try again.' } }  # otherwise the last one is shown, with its date
@@ -270,7 +171,7 @@ $loadRanking = {
         $size = if ($model.Parameters -ge 1e9) { [string]::Format([cultureinfo]::InvariantCulture, '{0:#,0.#} B parameters', $model.Parameters / 1e9) } elseif ($model.Parameters) { "$([int]($model.Parameters / 1e6)) M parameters" } else { 'size not published' }
         [pscustomobject]@{
             Id = $model.Id; Title = $model.Id; Name = $model.Name; Maker = $model.Maker; Parameters = [double]$model.Parameters
-            Closed = [bool]$model.Closed; Online = if ($model.Closed) { 'Visible' } else { 'Collapsed' }; PriceIn = $model.PriceIn; PriceOut = $model.PriceOut
+            Closed = [bool]$model.Closed; Online = if ($model.Closed) { 'Visible' } else { 'Collapsed' }; PriceIn = $model.PriceIn; PriceOut = $model.PriceOut; Abilities = $model.Abilities
             Rank = if ($number) { "$rank" } else { '-' }; Score = if ($number) { $number } else { 'No score' }; Detail = "$($model.Maker), $size"
         }
     })
