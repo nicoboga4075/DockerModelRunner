@@ -453,7 +453,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 
     <Grid x:Name="InfoView" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="28,14,24,18">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-      <DockPanel Margin="0,0,0,16">
+      <DockPanel Margin="0,0,0,8">
         <Button x:Name="InfoBack" Tag="&#xE72B;" DockPanel.Dock="Right" Content="Back" Margin="12,0,0,0"/>
         <Grid Width="28" Height="28" Margin="0,0,12,0">
           <TextBlock x:Name="InfoGlyph" Style="{StaticResource Icon}" FontSize="22" Margin="0" HorizontalAlignment="Center"/>
@@ -468,7 +468,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
             <TextBlock Style="{StaticResource Icon}" Text="&#xE946;"/>
             <TextBlock Text="About this model" FontWeight="SemiBold"/>
           </StackPanel>
-          <WrapPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+          <WrapPanel DockPanel.Dock="Bottom">
             <Button x:Name="FaceLink" Margin="0,8,8,0" IsEnabled="False" AutomationProperties.Name="Hugging Face" ToolTip="Open this model on Hugging Face">
               <StackPanel Orientation="Horizontal"><Image x:Name="FaceLinkLogo" Width="20" Height="20" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Text="Hugging Face" VerticalAlignment="Center"/></StackPanel>
             </Button>
@@ -482,7 +482,21 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="0,0,8,0">
               <ItemsControl x:Name="Facts" Focusable="False" ItemTemplate="{StaticResource FactItem}"/>
-              <TextBlock x:Name="FactsNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+              <TextBlock x:Name="FactsNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+              <StackPanel x:Name="UsageBox" Margin="0,10,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                  <TextBlock Style="{StaticResource Icon}" Text="&#xE9D9;"/>
+                  <TextBlock Text="Usage in this app" FontWeight="SemiBold"/>
+                  <TextBlock Text="free, (price if online)" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </StackPanel>
+                <ItemsControl x:Name="Usage" Focusable="False" ItemTemplate="{StaticResource FactItem}"/>
+              </StackPanel>
             </StackPanel>
           </ScrollViewer>
         </DockPanel>
@@ -491,7 +505,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
             <TextBlock Style="{StaticResource Icon}" Text="&#xE9D5;"/>
             <TextBlock Text="Capabilities" FontWeight="SemiBold"/>
           </StackPanel>
-          <WrapPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+          <WrapPanel DockPanel.Dock="Bottom">
             <Button x:Name="TestModel" Tag="&#xE768;" Content="Test this model" Style="{StaticResource Primary}" Margin="0,8,8,0"/>
             <Button x:Name="OpenSkills" Tag="&#xEA86;" Content="Find skills" Margin="0,8,0,0" ToolTip="Search skills.sh for skills about this model, with npx skills"/>
           </WrapPanel>
@@ -519,14 +533,6 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
                 <TextBlock x:Name="SkillsIcon" Style="{StaticResource Icon}" FontSize="15" VerticalAlignment="Top" Margin="0,1,9,0"/>
                 <TextBlock x:Name="SkillsNote" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
               </DockPanel>
-              <StackPanel x:Name="UsageBox" Margin="0,10,0,0">
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                  <TextBlock Style="{StaticResource Icon}" Text="&#xE9D9;"/>
-                  <TextBlock Text="Usage in this app" FontWeight="SemiBold"/>
-                  <TextBlock Text="free, online price in brackets" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                </StackPanel>
-                <ItemsControl x:Name="Usage" Focusable="False" ItemTemplate="{StaticResource FactItem}"/>
-              </StackPanel>
             </StackPanel>
           </ScrollViewer>
         </DockPanel>
