@@ -80,7 +80,7 @@ The cost with Claude is an estimate, from the prices listed by LLM Stats.
 
 ## Credits
 
-- Logos provided by [Logo.dev](https://logo.dev), except Tencent, from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT, [license](assets/logos/LICENSE.txt)), and the window icon, which is the one of Docker Desktop.
+- Logos provided by [Logo.dev](https://logo.dev), except Tencent, from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT, [license](assets/logos/LICENSE.txt)), and Docker, whose logo is the one of Docker Desktop.
 - Font: [Poppins](https://fonts.google.com/specimen/Poppins) (SIL Open Font License, [license](assets/fonts/OFL.txt)).
 - Logos and names are trademarks of their owners. They only identify the companies and services.
 
