@@ -1,0 +1,17 @@
+{
+  "name": "docker-model-runner",
+  "version": "1.0.0",
+  "description": "A Windows desktop app to choose, download and chat with the local AI models of Docker Model Runner.",
+  "private": true,
+  "license": "MIT",
+  "author": "nicoboga4075",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nicoboga4075/DockerModelRunner.git"
+  },
+  "homepage": "https://github.com/nicoboga4075/DockerModelRunner#readme",
+  "scripts": {
+    "start": "pwsh -NoProfile -ExecutionPolicy Bypass -File model-runner-app.ps1",
+    "start:ps5": "powershell -NoProfile -ExecutionPolicy Bypass -File model-runner-app.ps1"
+  }
+}

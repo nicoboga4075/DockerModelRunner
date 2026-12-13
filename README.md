@@ -41,7 +41,7 @@ cd DockerModelRunner
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\model-runner-app.ps1
 ```
 
-With Windows PowerShell 5.1, replace `pwsh` with `powershell`. The app starts Docker Desktop if it is closed. A second launch brings the open window to the front.
+With Windows PowerShell 5.1, replace `pwsh` with `powershell`. With Node.js, `npm start` (or `npm run start:ps5`) runs the same command. The app starts Docker Desktop if it is closed. A second launch brings the open window to the front.
 
 ### Desktop shortcut
 
