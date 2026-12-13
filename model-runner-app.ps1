@@ -105,53 +105,90 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Foreground" Value="{StaticResource Text}"/>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
-      <Setter Property="ItemTemplate">
+    </Style>
+    <Style TargetType="ToolTip">
+      <Setter Property="FontFamily" Value="{DynamicResource AppFont}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="MaxWidth" Value="340"/>
+      <Setter Property="Template">
         <Setter.Value>
-          <DataTemplate>
-            <StackPanel>
-              <WrapPanel>
-            <TextBlock Text="{Binding Title}" FontWeight="Medium" Margin="0,0,12,0" TextTrimming="CharacterEllipsis"/>
-            <StackPanel Orientation="Horizontal" Visibility="{Binding Badge}" ToolTip="Good balance of quality and speed for the memory of this PC">
-              <TextBlock Style="{StaticResource Icon}" Text="&#xE735;" FontSize="12" Foreground="{StaticResource Signal}" Margin="0,0,5,0"/>
-              <TextBlock Text="Recommended" FontSize="12" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
-            </StackPanel>
-          </WrapPanel>
-              <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
-            </StackPanel>
-          </DataTemplate>
+          <ControlTemplate TargetType="ToolTip">
+            <Border Background="#1B2B66" BorderBrush="#4A63B8" BorderThickness="1" CornerRadius="8" Padding="14,10" UseLayoutRounding="True">
+              <ContentPresenter>
+                <ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style></ContentPresenter.Resources>
+              </ContentPresenter>
+            </Border>
+          </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
+    <DataTemplate x:Key="Card">
+      <StackPanel Width="250" Margin="0,2">
+        <DockPanel>
+          <Grid Width="30" Height="30" Margin="0,0,12,0">
+            <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="24" Margin="0" HorizontalAlignment="Center"/>
+            <Image Source="{Binding Logo}" RenderOptions.BitmapScalingMode="HighQuality"/>
+          </Grid>
+          <StackPanel>
+            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Company}" FontSize="12" Foreground="{StaticResource Muted}"/>
+          </StackPanel>
+        </DockPanel>
+        <StackPanel Visibility="{Binding Shares}">
+          <DockPanel Margin="0,12,0,4">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding MemoryShare}" FontWeight="Medium"/>
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE950;" FontSize="14"/>
+            <TextBlock Text="Memory" Foreground="{StaticResource Muted}"/>
+          </DockPanel>
+          <Grid Height="6" Background="#33468A"><Border Width="{Binding MemoryWidth}" HorizontalAlignment="Left" Background="{StaticResource Signal}"/></Grid>
+          <DockPanel Margin="0,10,0,4">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding DiskShare}" FontWeight="Medium"/>
+            <TextBlock Style="{StaticResource Icon}" Text="&#xEDA2;" FontSize="14"/>
+            <TextBlock Text="Disk" Foreground="{StaticResource Muted}"/>
+          </DockPanel>
+          <Grid Height="6" Background="#33468A"><Border Width="{Binding DiskWidth}" HorizontalAlignment="Left" Background="{StaticResource Signal}"/></Grid>
+        </StackPanel>
+        <DockPanel Margin="0,12,0,0" Visibility="{Binding Badge}">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE735;" FontSize="13" Foreground="{StaticResource Signal}" VerticalAlignment="Top" Margin="0,2,9,0"/>
+          <TextBlock Text="Good balance of quality and speed for the memory of this PC" FontSize="12" TextWrapping="Wrap"/>
+        </DockPanel>
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate x:Key="ModelItem">
-      <DockPanel>
-        <Grid Width="24" Height="24" Margin="0,0,11,0" ToolTip="{Binding Company}">
+      <DockPanel Background="Transparent">
+        <DockPanel.ToolTip><ToolTip Content="{Binding}" ContentTemplate="{StaticResource Card}"/></DockPanel.ToolTip>
+        <Grid Width="24" Height="24" Margin="0,0,11,0">
           <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="19" Margin="0" HorizontalAlignment="Center"/>
           <Image Source="{Binding Logo}" RenderOptions.BitmapScalingMode="HighQuality"/>
         </Grid>
         <StackPanel>
           <WrapPanel>
             <TextBlock Text="{Binding Title}" FontWeight="Medium" Margin="0,0,12,0" TextTrimming="CharacterEllipsis"/>
-            <StackPanel Orientation="Horizontal" Visibility="{Binding Badge}" ToolTip="Good balance of quality and speed for the memory of this PC">
+            <StackPanel Orientation="Horizontal" Visibility="{Binding Badge}">
               <TextBlock Style="{StaticResource Icon}" Text="&#xE735;" FontSize="12" Foreground="{StaticResource Signal}" Margin="0,0,5,0"/>
               <TextBlock Text="Recommended" FontSize="12" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
             </StackPanel>
           </WrapPanel>
           <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
+          <TextBlock Text="{Binding Share}" Visibility="{Binding Shares}" FontSize="12" Foreground="{StaticResource Muted}"/>
         </StackPanel>
       </DockPanel>
     </DataTemplate>
     <DataTemplate x:Key="VersionItem">
-      <DockPanel>
+      <DockPanel Background="Transparent">
+        <DockPanel.ToolTip><ToolTip Content="{Binding}" ContentTemplate="{StaticResource Card}"/></DockPanel.ToolTip>
         <TextBlock Style="{StaticResource Icon}" Text="&#xE8EC;" FontSize="18" Margin="0,0,12,0"/>
         <StackPanel>
           <WrapPanel>
             <TextBlock Text="{Binding Title}" FontWeight="Medium" Margin="0,0,12,0" TextTrimming="CharacterEllipsis"/>
-            <StackPanel Orientation="Horizontal" Visibility="{Binding Badge}" ToolTip="Good balance of quality and speed for the memory of this PC">
+            <StackPanel Orientation="Horizontal" Visibility="{Binding Badge}">
               <TextBlock Style="{StaticResource Icon}" Text="&#xE735;" FontSize="12" Foreground="{StaticResource Signal}" Margin="0,0,5,0"/>
               <TextBlock Text="Recommended" FontSize="12" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
             </StackPanel>
           </WrapPanel>
           <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}"/>
+          <TextBlock Text="{Binding Share}" Visibility="{Binding Shares}" FontSize="12" Foreground="{StaticResource Muted}"/>
         </StackPanel>
       </DockPanel>
     </DataTemplate>
@@ -523,6 +560,7 @@ function Update-Machine {
         $kilobytes = [long]0
         $installed = $usable
         if ([DockerShortcuts.Machine]::GetPhysicallyInstalledSystemMemory([ref]$kilobytes)) { $installed = [Math]::Max($usable, $kilobytes * 1KB) }
+        $state.Installed = $installed
         Set-Gauge 'Memory' @(
             @('Used', ($usable - $memory.Available), 'used'),
             @('Free', [double]$memory.Available, 'free'),
@@ -576,7 +614,29 @@ function Add-Logo([object[]]$Items) {
         $item | Add-Member -Force -NotePropertyMembers @{
             Logo = $image
             Glyph = if ($image) { '' } else { [string][char]0xE7B8 }
+            Shares = 'Collapsed'
             Company = if ($company) { $company[2] } else { 'Unknown designer' }
+        }
+        $item
+    }
+}
+
+# Adds the part of the memory and of the disk of this PC that each model takes, from the size of its file
+function Add-Share([object[]]$Items) {
+    $disk = [Math]::Max([double]$state.DiskSize, [double](New-Object System.IO.DriveInfo $env:SystemDrive).TotalSize)
+    foreach ($item in $Items) {
+        if ($item.Size -gt 0 -and $state.Installed) {
+            $memoryPart = $item.Size / $state.Installed
+            $diskPart = $item.Size / $disk
+            $texts = foreach ($part in $memoryPart, $diskPart) {
+                if ($part -lt 0.001) { 'under 0.1%' } else { [string]::Format([cultureinfo]::InvariantCulture, '{0:0.0}%', 100 * $part) }
+            }
+            # Widths of the two bars, as text: WPF ignores a number that PowerShell has wrapped
+            $item | Add-Member -Force -NotePropertyMembers @{
+                Shares = 'Visible'; Share = "$($texts[0]) of memory, $($texts[1]) of disk"
+                MemoryShare = $texts[0]; MemoryWidth = [string][int][Math]::Min(250, [Math]::Max(3, 250 * $memoryPart))
+                DiskShare = $texts[1]; DiskWidth = [string][int][Math]::Min(250, [Math]::Max(3, 250 * $diskPart))
+            }
         }
         $item
     }
@@ -760,9 +820,11 @@ function Receive-Message($Message) {
             $state.Select = ''
             $list = @(Add-Logo $data.Models)
             foreach ($item in $list) {  # same rule as the search: comfortable in the memory of this PC
-                if ($item.Detail -match ', ([\d.]+) GiB$' -and [double]$Matches[1] -ge 1 -and [double]$Matches[1] * 1GB -le $state.Memory / 4) { $item.Badge = 'Visible' }
+                $size = if ($item.Detail -match '([\d.]+) ?([MG])iB$') { [double]$Matches[1] * $(if ($Matches[2] -eq 'G') { 1GB } else { 1MB }) } else { 0 }
+                $item | Add-Member -Force -NotePropertyName Size -NotePropertyValue $size
+                if ($size -ge 1GB -and $size -le $state.Memory / 4) { $item.Badge = 'Visible' }
             }
-            $ui.Models.ItemsSource = $list
+            $ui.Models.ItemsSource = @(Add-Share $list)
             if ($list.Count -eq 0) { $ui.ChatTitle.Text = 'Add a model to start'; Show-View 'add'; Set-Status 'No model on this PC yet. Search for one to start.'; return }
             $pick = $list | Where-Object { $_.Value -eq $wanted -or $_.Value -like "${wanted}:*" } | Select-Object -First 1
             if (-not $pick) { $pick = $list[0] }
@@ -783,7 +845,11 @@ function Receive-Message($Message) {
         }
         'tags' {
             if ($data.Repo -ne $state.Repo) { return }
-            $ui.Tags.ItemsSource = @($data.Items)
+            $model = @($ui.Results.ItemsSource) | Where-Object { $_.Value -eq $data.Repo } | Select-Object -First 1
+            foreach ($item in $data.Items) {
+                $item | Add-Member -Force -NotePropertyMembers @{ Logo = $model.Logo; Glyph = $model.Glyph; Company = $model.Company; Shares = 'Collapsed' }
+            }
+            $ui.Tags.ItemsSource = @(Add-Share $data.Items)
             if (@($data.Items).Count) { Set-Status 'Choose a version. Larger ones answer better but more slowly.' }
             else {
                 Set-Status "No version of ai/$($data.Repo) fits in the memory of this PC." 'warning'
@@ -850,6 +916,7 @@ try {
     $assets = Join-Path $PSScriptRoot 'assets'
     $fonts = New-Object System.Uri ((Join-Path $assets 'fonts') + '\')
     $window.FontFamily = New-Object Windows.Media.FontFamily $fonts, './#Poppins, Segoe UI'
+    $window.Resources['AppFont'] = $window.FontFamily  # tooltips open in their own window and do not inherit it
     $logo = Join-Path $assets 'docker.png'
     if (Test-Path -LiteralPath $logo) {
         $image = New-Object Windows.Media.Imaging.BitmapImage (New-Object System.Uri $logo)
