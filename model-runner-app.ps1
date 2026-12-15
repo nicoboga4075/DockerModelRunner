@@ -539,8 +539,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
                   </Style>
                 </TextBlock.Style>
               </TextBlock>
-              <StackPanel x:Name="UsageBox" Margin="0,10,0,0">
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+              <StackPanel x:Name="UsageBox" Margin="0,24,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                   <TextBlock Style="{StaticResource Icon}" Text="&#xE9D9;"/>
                   <TextBlock Text="Usage in this app" FontWeight="SemiBold"/>
                   <TextBlock Text="free, (price if online)" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
