@@ -3,7 +3,7 @@
 function Start-DockerEngine {
     docker info 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) { return }
-    Write-Host 'Starting Docker Desktop, please wait...'
+    Write-Verbose 'Starting Docker Desktop, please wait...'  # the windows show their own message
     docker desktop start 2>$null | Out-Null
     for ($i = 0; $i -lt 60; $i++) {
         docker info 2>$null | Out-Null
