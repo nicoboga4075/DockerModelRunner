@@ -1135,20 +1135,19 @@ function Remove-Model {
     Start-Work 'remove' $removeModel (, $name)
 }
 
+# Each page of the right side, with the control that takes the keyboard when it opens
+$views = [ordered]@{ chat = 'ChatView', 'Prompt'; add = 'AddView', 'Term'; info = 'InfoView', 'InfoBack'; rank = 'RankView', 'RankTerm'; skills = 'SkillView', 'SkillTerm'; models = 'ModelsView', 'AllModels' }
+
+# The large list starts on the model of the conversation
+function Open-ModelsView {
+    if (-not $ui.AllModels.SelectedItem) { $ui.AllModels.SelectedItem = $ui.Models.SelectedItem }
+    if ($ui.AllModels.SelectedItem) { $ui.AllModels.ScrollIntoView($ui.AllModels.SelectedItem) }
+}
+
 function Show-View([string]$Name) {
-    $ui.ChatView.Visibility = if ($Name -eq 'chat') { 'Visible' } else { 'Collapsed' }
-    $ui.AddView.Visibility = if ($Name -eq 'add') { 'Visible' } else { 'Collapsed' }
-    $ui.InfoView.Visibility = if ($Name -eq 'info') { 'Visible' } else { 'Collapsed' }
-    $ui.RankView.Visibility = if ($Name -eq 'rank') { 'Visible' } else { 'Collapsed' }
-    $ui.SkillView.Visibility = if ($Name -eq 'skills') { 'Visible' } else { 'Collapsed' }
-    $ui.ModelsView.Visibility = if ($Name -eq 'models') { 'Visible' } else { 'Collapsed' }
-    if ($Name -ne 'models' -and $state.Confirm) { Close-Removal }
-    if ($Name -eq 'models') {
-        if (-not $ui.AllModels.SelectedItem) { $ui.AllModels.SelectedItem = $ui.Models.SelectedItem }
-        if ($ui.AllModels.SelectedItem) { $ui.AllModels.ScrollIntoView($ui.AllModels.SelectedItem) }
-        [void]$ui.AllModels.Focus()
-    }
-    switch ($Name) { 'skills' { [void]$ui.SkillTerm.Focus() } 'rank' { [void]$ui.RankTerm.Focus() } 'add' { [void]$ui.Term.Focus() } 'chat' { [void]$ui.Prompt.Focus() } 'info' { [void]$ui.InfoBack.Focus() } }
+    foreach ($view in $views.Keys) { $ui[$views[$view][0]].Visibility = if ($view -eq $Name) { 'Visible' } else { 'Collapsed' } }
+    if ($Name -eq 'models') { Open-ModelsView } elseif ($state.Confirm) { Close-Removal }
+    [void]$ui[$views[$Name][1]].Focus()
 }
 
 # The panel at the top of a new conversation: what to do, then the two keys to know
