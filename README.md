@@ -11,6 +11,7 @@ This is a personal project. It is not made or endorsed by Docker.
 - **Chat** with a model that runs on your PC: your messages go to `localhost` only.
 - **Add a model**: search the `ai` catalog of Docker Hub and see only the versions that fit this PC, with a recommended one.
 - **See what your PC can take**: memory and disk gauges, and the share that each model uses.
+- **Manage your models**: show the list in large with the button next to **Your models**, then chat with a model, read its details or remove it to free some space. The app asks before it removes one.
 - **Read the details of a model**: parameters, context, languages, license, links to Docker Hub and Hugging Face.
 - **Compare models**: the [LLM Stats](https://llm-stats.com) ranking, searchable by model or company, with the models that can run on this PC, and the capabilities of each model in stars: reasoning, math, code, text, agents, images, tools and long texts. Its model card also tells whether it handles voice, audio/music, video and design.
 - **Follow your usage**: tokens of the session and in total, last use, and what the same tokens would cost with Claude.

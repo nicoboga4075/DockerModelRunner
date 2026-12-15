@@ -224,6 +224,40 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         </StackPanel>
       </DockPanel>
     </DataTemplate>
+    <DataTemplate x:Key="ModelRow">
+      <DockPanel Background="Transparent" Margin="0,6">
+        <StackPanel DockPanel.Dock="Right" Width="250" Margin="24,0,6,0" VerticalAlignment="Center" Visibility="{Binding Shares}">
+          <DockPanel Margin="0,0,0,4">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding MemoryShare}" FontSize="13" FontWeight="Medium"/>
+            <TextBlock Style="{StaticResource Icon}" Text="&#xEEA0;" FontSize="14"/>
+            <TextBlock Text="Memory (RAM)" FontSize="13" Foreground="{StaticResource Muted}"/>
+          </DockPanel>
+          <Grid Height="6" Background="#33468A"><Border Width="{Binding MemoryWidth}" HorizontalAlignment="Left" Background="{StaticResource Signal}"/></Grid>
+          <DockPanel Margin="0,10,0,4">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding DiskShare}" FontSize="13" FontWeight="Medium"/>
+            <TextBlock Style="{StaticResource Icon}" Text="&#xEDA2;" FontSize="14"/>
+            <TextBlock Text="{DynamicResource DiskName}" FontSize="13" Foreground="{StaticResource Muted}"/>
+          </DockPanel>
+          <Grid Height="6" Background="#33468A"><Border Width="{Binding DiskWidth}" HorizontalAlignment="Left" Background="{StaticResource Signal}"/></Grid>
+        </StackPanel>
+        <Grid Width="40" Height="40" Margin="0,0,16,0" VerticalAlignment="Top">
+          <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="32" Margin="0" HorizontalAlignment="Center"/>
+          <Image Source="{Binding Logo}" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Grid>
+        <StackPanel>
+          <WrapPanel>
+            <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Margin="0,0,12,0"/>
+            <StackPanel Orientation="Horizontal" Visibility="{Binding Badge}">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE735;" FontSize="12" Foreground="{StaticResource Signal}" Margin="0,0,5,0"/>
+              <TextBlock Text="Recommended" FontSize="12" Foreground="{StaticResource Signal}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </WrapPanel>
+          <TextBlock Text="{Binding Company}" FontSize="13" Foreground="{StaticResource Muted}"/>
+          <TextBlock Text="{Binding Detail}" FontSize="13" Foreground="{StaticResource Muted}" Margin="0,6,0,0"/>
+          <TextBlock Text="{Binding Used}" Visibility="{Binding UsedShown}" FontSize="13" Foreground="{StaticResource Muted}"/>
+        </StackPanel>
+      </DockPanel>
+    </DataTemplate>
     <DataTemplate x:Key="VersionItem">
       <DockPanel Background="Transparent">
         <DockPanel.ToolTip><ToolTip Content="{Binding}" ContentTemplate="{StaticResource Card}"/></DockPanel.ToolTip>
@@ -326,10 +360,14 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 
     <Grid Grid.Row="1" Background="#0F1B44">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <StackPanel Orientation="Horizontal" Margin="16,18,16,8">
+      <DockPanel Margin="16,14,10,4">
+        <Button x:Name="ShowModels" DockPanel.Dock="Right" Padding="7,5" Background="Transparent" IsEnabled="False"
+                ToolTip="Show the list in large, to compare or remove your models" AutomationProperties.Name="Show your models in large">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE740;" FontSize="14" Margin="0"/>
+        </Button>
         <TextBlock Style="{StaticResource Icon}" Text="&#xE99A;" FontSize="18"/>
-        <TextBlock Text="Your models" FontSize="16" FontWeight="SemiBold"/>
-      </StackPanel>
+        <TextBlock Text="Your models" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
       <ListBox x:Name="Models" Grid.Row="1" ItemTemplate="{StaticResource ModelItem}" AutomationProperties.Name="Your models"/>
       <ContentControl x:Name="ModelsWait" Grid.Row="1" Style="{StaticResource Wait}" Content="Loading&#x2026;"/>
       <StackPanel Grid.Row="2" Margin="16,12,16,0">
@@ -436,6 +474,32 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <Button x:Name="ResultInfo" Tag="&#xE946;" Content="Details" AutomationProperties.Name="Details of the selected result" Margin="0,0,8,0" IsEnabled="False"/>
         <Button x:Name="Download" Tag="&#xE896;" Content="Download" Style="{StaticResource Primary}" MinWidth="140" IsEnabled="False"/>
       </StackPanel>
+    </Grid>
+
+    <Grid x:Name="ModelsView" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="28,14,24,18">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel>
+        <Button x:Name="ModelsBack" Tag="&#xE72B;" DockPanel.Dock="Right" Content="Back to chat" AutomationProperties.Name="Back to the chat from your models"/>
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE99A;" FontSize="22" Margin="0,0,12,0"/>
+        <TextBlock Text="Your models" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TextBlock x:Name="ModelsNote" Grid.Row="1" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,10"/>
+      <ListBox x:Name="AllModels" Grid.Row="2" ItemTemplate="{StaticResource ModelRow}" AutomationProperties.Name="All your models"/>
+      <Border x:Name="ConfirmBar" Grid.Row="3" Background="#3A2140" BorderBrush="#FFB4A8" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,10,0,0" Visibility="Collapsed">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+            <Button x:Name="ConfirmNo" Tag="&#xE711;" Content="Keep it" Margin="0,0,8,0"/>
+            <Button x:Name="ConfirmYes" Tag="&#xE74D;" Content="Remove" Background="#B3261E" Foreground="White"/>
+          </StackPanel>
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" FontSize="20" Foreground="#FFB4A8" Margin="0,0,12,0"/>
+          <TextBlock x:Name="ConfirmText" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        </DockPanel>
+      </Border>
+      <WrapPanel x:Name="ModelButtons" Grid.Row="3" HorizontalAlignment="Right" Margin="0,6,0,0">
+        <Button x:Name="ModelRemove" Tag="&#xE74D;" Content="Remove from this PC" Foreground="#FFB4A8" Margin="0,8,8,0" IsEnabled="False"/>
+        <Button x:Name="ModelAbout" Tag="&#xE946;" Content="Details" Margin="0,8,8,0" IsEnabled="False" AutomationProperties.Name="Details of the selected model"/>
+        <Button x:Name="ModelChat" Tag="&#xE8BD;" Content="Chat with it" Style="{StaticResource Primary}" Margin="0,8,0,0" IsEnabled="False"/>
+      </WrapPanel>
     </Grid>
 
     <Grid x:Name="SkillView" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="28,14,24,18">
@@ -617,7 +681,7 @@ $ui = @{}
 $queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
 $sync = [hashtable]::Synchronized(@{ Cancelled = $false; Source = $null; Response = $null })
 $jobs = New-Object System.Collections.ArrayList
-$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Info = $null; Wait = $null; Ranking = @(); RankDate = ''; RankState = ''; RankFrom = 'chat'; RankFit = $false; SkillTerm = ''; Usage = @{}; Session = @{}; Quiet = $false }
+$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Removing = ''; Confirm = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Info = $null; Wait = $null; Ranking = @(); RankDate = ''; RankState = ''; RankFrom = 'chat'; RankFit = $false; SkillTerm = ''; Usage = @{}; Session = @{}; Quiet = $false }
 $blocks = New-Object System.Collections.ArrayList
 $common = Join-Path $PSScriptRoot 'common.ps1'
 $dots = [string][char]0x2026
@@ -721,6 +785,16 @@ $pullModel = {
         throw "$name could not be downloaded. $(if ($last.Length -gt 160) { $last.Substring(0, 160) } else { $last })"
     }
     Send 'pulled' $name
+}
+
+$removeModel = {
+    param($name)
+    $answer = (docker model rm $name 2>&1 | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) {
+        if ($answer -match 'no such model|not found') { throw "$name is no longer on this PC. The list is up to date again." }
+        throw "$name could not be removed. Close the other programs that use it, then try again. $(if ($answer.Length -gt 160) { $answer.Substring(0, 160) } else { $answer })"
+    }
+    Send 'removed' $name
 }
 
 $sendChat = {
@@ -888,37 +962,44 @@ $onlineOnly = @(
     @('chatgpt|^gpt-?\s?\d', 'ChatGPT', 'OpenAI'))
 $logos = @{}
 
+# The first designer whose pattern matches the name of the model, or nothing
+function Find-Company([string]$Title) {
+    $name = $Title -replace '^.*/', ''
+    foreach ($entry in $companies) { if ($name -match $entry[0]) { return , $entry } }
+}
+
+# Reads a logo once and keeps it; a missing or damaged picture stays empty, and the robot icon is shown instead
+function Read-Logo([string]$File) {
+    if ($logos.ContainsKey($File)) { return }
+    $logos[$File] = $null
+    try {
+        $picture = New-Object Windows.Media.Imaging.BitmapImage
+        $picture.BeginInit()
+        $picture.UriSource = New-Object System.Uri $File
+        $picture.DecodePixelWidth = 96
+        $picture.CacheOption = 'OnLoad'
+        $picture.EndInit()
+        $logos[$File] = $picture.PSObject.BaseObject  # WPF shows no picture that PowerShell has wrapped
+    }
+    catch { Write-Verbose "No logo: $File" }
+}
+
 # Adds the logo of its designer to each model, or the robot icon when the designer is not in the list
 function Add-Logo([object[]]$Items) {
     foreach ($item in $Items) {
-        $name = $item.Title -replace '^.*/', ''
-        $company = $null
-        foreach ($entry in $companies) { if ($name -match $entry[0]) { $company = $entry; break } }
-        $image = $null
+        $company = Find-Company $item.Title
+        $image = $null; $publisher = ''; $maker = 'Unknown designer'
         if ($company) {
             $file = Join-Path $PSScriptRoot "assets\logos\$($company[1]).png"
-            if (-not $logos.ContainsKey($file)) {
-                $logos[$file] = $null
-                try {
-                    $picture = New-Object Windows.Media.Imaging.BitmapImage
-                    $picture.BeginInit()
-                    $picture.UriSource = New-Object System.Uri $file
-                    $picture.DecodePixelWidth = 96
-                    $picture.CacheOption = 'OnLoad'
-                    $picture.EndInit()
-                    $logos[$file] = $picture
-                }
-                catch { Write-Verbose "No logo: $file" }  # missing or damaged picture: the robot icon is shown instead
-            }
-            $image = $logos[$file]
+            Read-Logo $file
+            $image = $logos[$file]; $publisher = $publishers[$company[1]]; $maker = $company[2]
         }
         if (-not $item.PSObject.Properties['Badge']) { $item | Add-Member -NotePropertyName Badge -NotePropertyValue 'Collapsed' }
+        $glyph = if ($image) { '' } else { [string][char]0xE99A }
         $item | Add-Member -Force -NotePropertyMembers @{
-            Logo = $image
-            Glyph = if ($image) { '' } else { [string][char]0xE99A }
+            Logo = $image; Glyph = $glyph
             Shares = 'Collapsed'; Used = ''; UsedShown = 'Collapsed'
-            Publisher = if ($company) { $publishers[$company[1]] } else { '' }
-            Company = if ($company) { $company[2] } else { 'Unknown designer' }
+            Publisher = $publisher; Company = $maker
         }
         $item
     }
@@ -1009,6 +1090,49 @@ function Update-Controls {
     $ui.ResultInfo.IsEnabled = $null -ne $ui.Results.SelectedItem
     $ui.Download.IsEnabled = -not $state.Pulling -and $null -ne $ui.Tags.SelectedItem
     $ui.Download.Content = if ($state.Pulling) { "Downloading$dots" } else { 'Download' }
+    $chosen = $ui.AllModels.SelectedItem
+    $ui.ModelChat.IsEnabled = $ui.ModelAbout.IsEnabled = $null -ne $chosen
+    $ui.ModelRemove.IsEnabled = $chosen -and -not $state.Removing -and -not ($state.Busy -and $chosen.Value -eq $state.Model)
+    $ui.ModelRemove.Content = if ($state.Removing) { "Removing$dots" } else { 'Remove from this PC' }
+}
+
+# The sentence above the large list: how many models, and the room they take
+function Show-ModelsNote {
+    $list = @($ui.Models.ItemsSource)
+    $size = ($list | Measure-Object Size -Sum).Sum
+    $ui.ModelsNote.Text = [string]::Format([cultureinfo]::InvariantCulture, '{0} {1} on this PC, {2:N1} GB on the disk. Choose one to chat with it, read its details or remove it to free some space.',
+        $list.Count, $(if ($list.Count -eq 1) { 'model' } else { 'models' }), $size / 1GB)
+}
+
+# Asks first, in the large list, then removes the model from Docker: its file is deleted from the disk
+function Request-Removal($Item) {
+    if (-not $Item -or $state.Removing) { return }
+    if ($state.Busy -and $Item.Value -eq $state.Model) { Set-Status "Wait for $($Item.Value) to finish its answer, then remove it." 'wait'; return }
+    $state.Confirm = $Item.Value
+    $ui.AllModels.SelectedItem = $Item
+    Show-View 'models'
+    $room = if ($Item.Size -gt 0) { [string]::Format([cultureinfo]::InvariantCulture, ' This frees {0:N1} GB on the disk.', $Item.Size / 1GB) } else { '' }
+    $ui.ConfirmText.Text = "Remove $($Item.Value) from this PC?$room You can download it again later with Add a model."
+    $ui.ConfirmBar.Visibility = 'Visible'
+    $ui.ModelButtons.Visibility = 'Collapsed'
+    [void]$ui.ConfirmNo.Focus()  # the safe choice comes first
+}
+
+function Close-Removal {
+    $state.Confirm = ''
+    $ui.ConfirmBar.Visibility = 'Collapsed'
+    $ui.ModelButtons.Visibility = 'Visible'
+}
+
+function Remove-Model {
+    $name = $state.Confirm
+    Close-Removal
+    if (-not $name -or $state.Removing) { return }
+    if ($state.Busy -and $name -eq $state.Model) { Set-Status "Wait for $name to finish its answer, then remove it." 'wait'; return }
+    $state.Removing = $name
+    Set-Status "Removing $name$dots"
+    Update-Controls
+    Start-Work 'remove' $removeModel (, $name)
 }
 
 function Show-View([string]$Name) {
@@ -1017,6 +1141,13 @@ function Show-View([string]$Name) {
     $ui.InfoView.Visibility = if ($Name -eq 'info') { 'Visible' } else { 'Collapsed' }
     $ui.RankView.Visibility = if ($Name -eq 'rank') { 'Visible' } else { 'Collapsed' }
     $ui.SkillView.Visibility = if ($Name -eq 'skills') { 'Visible' } else { 'Collapsed' }
+    $ui.ModelsView.Visibility = if ($Name -eq 'models') { 'Visible' } else { 'Collapsed' }
+    if ($Name -ne 'models' -and $state.Confirm) { Close-Removal }
+    if ($Name -eq 'models') {
+        if (-not $ui.AllModels.SelectedItem) { $ui.AllModels.SelectedItem = $ui.Models.SelectedItem }
+        if ($ui.AllModels.SelectedItem) { $ui.AllModels.ScrollIntoView($ui.AllModels.SelectedItem) }
+        [void]$ui.AllModels.Focus()
+    }
     switch ($Name) { 'skills' { [void]$ui.SkillTerm.Focus() } 'rank' { [void]$ui.RankTerm.Focus() } 'add' { [void]$ui.Term.Focus() } 'chat' { [void]$ui.Prompt.Focus() } 'info' { [void]$ui.InfoBack.Focus() } }
 }
 
@@ -1147,21 +1278,37 @@ function Select-Ranked([object[]]$Items, [string]$Term) {
     }
 }
 
-function Show-Ranking {
+# Marks the models of the ranking that are on this PC
+function Update-RankHere {
     $here = @($ui.Models.ItemsSource | Where-Object { $_ } | ForEach-Object { (Find-Ranked $state.Ranking $_.Value).Id } | Where-Object { $_ })
     foreach ($item in $state.Ranking) { $item.Here = if ($item.Id -in $here) { 'Visible' } else { 'Collapsed' } }
+}
+
+# How many models the ranking shows, and why
+function Get-RankCount([object[]]$List, [string]$Term) {
+    $total = $state.Ranking.Count
+    if ($Term) {
+        $verb = if ($List.Count -eq 1) { 'matches' } else { 'match' }
+        $fit = if ($state.RankFit) { ' and can run on this PC' } else { '' }
+        return "$($List.Count) of the $total models $verb `"$Term`"$fit"
+    }
+    if ($state.RankFit) { return "$($List.Count) of the $total models can run on this PC" }
+    return "$total models. Those marked Online only, such as Claude, cannot be downloaded"
+}
+
+function Show-Ranking {
+    Update-RankHere
     $list = @(if ($state.RankFit) { Get-Fitting } else { $state.Ranking })
     $term = $ui.RankTerm.Text.Trim()
     if ($term) { $list = @(Select-Ranked $list $term) }
     $ui.Ranks.ItemsSource = $list
     if ($list) { $ui.Ranks.ScrollIntoView($list[0]) }
     $where = if ($state.RankFit) { ' that can run on this PC. Choose Show all models to search the whole ranking' } else { '. Check the spelling, or type fewer words' }
-    Set-Note 'Ranks' $(if ($term -and $state.Ranking -and -not $list) { "No model matches `"$term`"$where." }) 'missing'
+    $empty = $term -and $state.Ranking -and -not $list
+    Set-Note 'Ranks' $(if ($empty) { "No model matches `"$term`"$where." }) 'missing'
     $ui.RankFilter.Content = if ($state.RankFit) { 'Show all models' } else { 'Only for this PC' }
     $ui.RankFilter.IsEnabled = [bool]$state.Ranking
-    $kind = if ($term) { "$($list.Count) of the $($state.Ranking.Count) models $(if ($list.Count -eq 1) { 'matches' } else { 'match' }) `"$term`"$(if ($state.RankFit) { ' and can run on this PC' })" }
-        elseif ($state.RankFit) { "$($list.Count) of the $($state.Ranking.Count) models can run on this PC" } else { "$($state.Ranking.Count) models. Those marked Online only, such as Claude, cannot be downloaded" }
-    $ui.RankNote.Text = if ($state.Ranking) { "$kind. Ordered by LLM Stats Score: the higher, the better. Source: llm-stats.com, read on $($state.RankDate)." } else { "Reading the ranking$dots" }
+    $ui.RankNote.Text = if ($state.Ranking) { "$(Get-RankCount $list $term). Ordered by LLM Stats Score: the higher, the better. Source: llm-stats.com, read on $($state.RankDate)." } else { "Reading the ranking$dots" }
 }
 
 function Read-Usage {
@@ -1200,7 +1347,7 @@ function Get-LastUse([string]$Model) {
 function Show-LastUse {
     foreach ($item in $ui.Models.ItemsSource) { $item.Used = (Get-LastUse $item.Value) -replace '^(Today|Yesterday|\d)', 'Last used: $1'; $item.UsedShown = 'Visible' }
     $state.Quiet = $true
-    try { $ui.Models.Items.Refresh() } finally { $state.Quiet = $false }
+    try { $ui.Models.Items.Refresh(); $ui.AllModels.Items.Refresh() } finally { $state.Quiet = $false }
 }
 
 # The price of some tokens with an online model, from the prices published by LLM Stats; nothing when unknown
@@ -1246,37 +1393,50 @@ function Get-Fitting {
 }
 
 # The abilities measured by LLM Stats. The stars compare the model with those that can run on this PC; the place counts all models.
+function New-AbilityRow([string]$Name, [int]$Glyph, [string]$Place, [string]$Tip) {
+    [pscustomobject]@{ Name = $Name; Glyph = [string][char]$Glyph; Won = ''; Lost = ''; Place = $Place; Tip = $Tip }
+}
+
+# One capability scored by LLM Stats: its place among all models, and stars against the open models that can run on this PC
+function Get-AbilityRow([string]$Name, $Ranked, [object[]]$Fitting) {
+    $score = if ($Ranked) { $Ranked.Abilities.$Name }
+    $row = New-AbilityRow $Name $abilities[$Name] 'Not published' "${Name}: LLM Stats has no score for this model"
+    if ($null -eq $score) { return $row }
+    $scores = @($state.Ranking | ForEach-Object { $_.Abilities.$Name } | Where-Object { $null -ne $_ })
+    $place = 1 + @($scores | Where-Object { $_ -gt $score }).Count
+    $rivals = @($Fitting | Where-Object { $_.Id -ne $Ranked.Id } | ForEach-Object { $_.Abilities.$Name } | Where-Object { $null -ne $_ })
+    $below = @($rivals | Where-Object { $_ -lt $score }).Count
+    $stars = if ($rivals.Count) { [Math]::Min(5, 1 + [int][Math]::Floor(5 * $below / $rivals.Count)) } else { 0 }
+    $row.Won = ([string][char]0xE735) * $stars; $row.Lost = ([string][char]0xE734) * (5 - $stars)  # full and empty stars
+    $row.Place = "$place of $($scores.Count)"
+    $row.Tip = [string]::Format([cultureinfo]::InvariantCulture, '{0}: score {1:0.0}, number {2} of {3} models. Better than {4} of the {5} other models that can run on this PC.', $Name, $score, $place, $scores.Count, $below, $rivals.Count)
+    $row
+}
+
+# Voice, audio, video and design: LLM Stats does not score them, so the window says what the model card tells
+function Get-MediaRow([string]$Name) {
+    if ($null -eq $state.Info.Media) { return New-AbilityRow $Name $media[$Name] "Reading$dots" "${Name}: reading the model card$dots" }
+    $value = $state.Info.Media[$Name]
+    if (-not $value) { return New-AbilityRow $Name $media[$Name] 'Not stated' "${Name}: the model card could not be read" }
+    $tip = if ($value -eq 'No') { "${Name}: its model card does not mention it. LLM Stats gives no score for it." } else { "${Name}: $value, according to its model card. LLM Stats gives no score for it." }
+    New-AbilityRow $Name $media[$Name] $value $tip
+}
+
+function Get-AbilitiesNote([bool]$Known) {
+    if ($Known) { return "The stars compare it with the open models that can run on this PC, the numbers with all models. Source: llm-stats.com, read on $($state.RankDate)." }
+    if ($state.RankState -eq 'failed') { return 'The scores of LLM Stats cannot be read. Check your Internet connection.' }
+    if (-not $state.Ranking) { return "Reading the scores of LLM Stats$dots" }
+    'LLM Stats has no scores for this model. Its Hugging Face page may give the results published by its designer.'
+}
+
 function Show-Abilities {
     $ranked = $state.Info.Ranked
     $fitting = if ($ranked) { @(Get-Fitting) }
-    $known = 0
-    $ui.Abilities.ItemsSource = @(foreach ($name in $abilities.Keys) {
-        $score = if ($ranked) { $ranked.Abilities.$name }
-        $row = [pscustomobject]@{ Name = $name; Glyph = [string][char]$abilities[$name]; Won = ''; Lost = ''; Place = 'Not published'; Tip = "${name}: LLM Stats has no score for this model" }
-        if ($null -ne $score) {
-            $known++
-            $place = 1; $count = 0
-            foreach ($model in $state.Ranking) { $other = $model.Abilities.$name; if ($null -ne $other) { $count++; if ($other -gt $score) { $place++ } } }
-            $below = 0; $others = 0
-            foreach ($model in $fitting) { $other = $model.Abilities.$name; if ($null -ne $other -and $model.Id -ne $ranked.Id) { $others++; if ($other -lt $score) { $below++ } } }
-            $stars = if ($others) { [Math]::Min(5, 1 + [int][Math]::Floor(5 * $below / $others)) } else { 0 }
-            $row.Won = ([string][char]0xE735) * $stars; $row.Lost = ([string][char]0xE734) * (5 - $stars)  # full and empty stars
-            $row.Place = "$place of $count"
-            $row.Tip = [string]::Format([cultureinfo]::InvariantCulture, '{0}: score {1:0.0}, number {2} of {3} models. Better than {4} of the {5} other models that can run on this PC.', $name, $score, $place, $count, $below, $others)
-        }
-        $row
-    })
-    # Voice, audio, video and design: LLM Stats does not score them, so the window says what the model card tells
-    $ui.Abilities.ItemsSource += @(foreach ($name in $media.Keys) {
-        $value = if ($null -eq $state.Info.Media) { "Reading$dots" } elseif ($state.Info.Media[$name]) { $state.Info.Media[$name] } else { 'Not stated' }
-        $tip = if ($null -eq $state.Info.Media) { "${name}: reading the model card$dots" } elseif ($value -eq 'Not stated') { "${name}: the model card could not be read" } elseif ($value -eq 'No') { "${name}: its model card does not mention it. LLM Stats gives no score for it." } else { "${name}: $value, according to its model card. LLM Stats gives no score for it." }
-        [pscustomobject]@{ Name = $name; Glyph = [string][char]$media[$name]; Won = ''; Lost = ''; Place = $value; Tip = $tip }
-    })
+    $rows = @(foreach ($name in $abilities.Keys) { Get-AbilityRow $name $ranked $fitting })
+    $known = [bool]($rows | Where-Object { $_.Won -or $_.Lost })
+    $ui.Abilities.ItemsSource = $rows + @(foreach ($name in $media.Keys) { Get-MediaRow $name })
     $ui.AbilitiesIcon.Text = [string][char]0xE946
-    $ui.AbilitiesNote.Text = if ($known) { "The stars compare it with the open models that can run on this PC, the numbers with all models. Source: llm-stats.com, read on $($state.RankDate)." }
-    elseif ($state.RankState -eq 'failed') { 'The scores of LLM Stats cannot be read. Check your Internet connection.' }
-    elseif (-not $state.Ranking) { "Reading the scores of LLM Stats$dots" }
-    else { 'LLM Stats has no scores for this model. Its Hugging Face page may give the results published by its designer.' }
+    $ui.AbilitiesNote.Text = Get-AbilitiesNote $known
 }
 
 function Start-Download([string]$Name) {
@@ -1315,156 +1475,197 @@ function Complete-Reply {
     [void]$ui.Prompt.Focus()
 }
 
+# Adds the size of the file of each model, and the badge when it is comfortable in the memory of this PC, as in the search
+function Add-Size([object[]]$Items) {
+    $units = @{ G = 1GB; M = 1MB }
+    foreach ($item in $Items) {
+        $size = 0
+        if ($item.Detail -match '([\d.]+) ?([MG])iB$') { $size = [double]$Matches[1] * $units[$Matches[2]] }
+        $item | Add-Member -Force -NotePropertyName Size -NotePropertyValue $size
+        if ($size -ge 1GB -and $size -le $state.Memory / 4) { $item.Badge = 'Visible' }
+        $item
+    }
+}
+
+function Receive-Models($Data) {
+    Set-Wait 'Models' $false
+    Set-Wait 'Chat' $false
+    Update-Machine
+    $state.OnCpu = $Data.OnCpu
+    Show-Gpu
+    $ui.AddModel.IsEnabled = $true
+    $wanted = if ($state.Select) { $state.Select } else { $state.Model }
+    $state.Select = ''
+    $list = @(Add-Size @(Add-Logo $Data.Models))
+    $stay = $ui.ModelsView.Visibility -eq 'Visible'
+    $ui.Models.ItemsSource = @(Add-Share $list)
+    $ui.AllModels.ItemsSource = $ui.Models.ItemsSource
+    $ui.ShowModels.IsEnabled = $list.Count -gt 0
+    Show-ModelsNote
+    Show-LastUse
+    if ($list.Count -eq 0) { $ui.ChatTitle.Text = 'Add a model to start'; Show-View 'add'; Set-Status 'No model on this PC yet. Search for one to start.'; return }
+    $pick = $list | Where-Object { $_.Value -eq $wanted -or $_.Value -like "${wanted}:*" } | Select-Object -First 1
+    if (-not $pick) { $pick = $list[0] }
+    $ui.Models.SelectedItem = $pick
+    if ($stay) { Show-View 'models' }
+    Set-Status 'Ready'
+}
+
+function Receive-Results($Data) {
+    Set-Wait 'Results' $false
+    $ui.Results.ItemsSource = @(Add-Logo $Data.Items)
+    if (@($Data.Items).Count) { Set-Status 'Choose a model to see its versions.'; return }
+    $online = $onlineOnly | Where-Object { $Data.Term -match $_[0] } | Select-Object -First 1
+    if ($online) {
+        Set-Status "$($online[1]) cannot be downloaded: it runs only online." 'missing'
+        Set-Note 'Results' "$($online[1]) runs only online, at $($online[2]). It cannot be downloaded, so Docker cannot run it on this PC.`n`nOpen LLM ranking to see its place, then choose Only for this PC to find models that you can download." 'missing'
+        return
+    }
+    Set-Status "No model found for $($Data.Term). Try a shorter word." 'missing'
+    Set-Note 'Results' "No model found for $($Data.Term). Try a shorter word." 'missing'
+}
+
+function Receive-Recommended($Data) {
+    $item = @($ui.Results.ItemsSource) | Where-Object { $_.Value -eq $Data.Repo } | Select-Object -First 1
+    if ($item -and $Data.Term -eq $state.Term) { $item.Badge = 'Visible'; $ui.Results.Items.Refresh() }
+}
+
+function Receive-Tags($Data) {
+    if ($Data.Repo -ne $state.Repo) { return }
+    Set-Wait 'Tags' $false
+    $model = @($ui.Results.ItemsSource) | Where-Object { $_.Value -eq $Data.Repo } | Select-Object -First 1
+    foreach ($item in $Data.Items) {
+        $item | Add-Member -Force -NotePropertyMembers @{ Logo = $model.Logo; Glyph = $model.Glyph; Company = $model.Company; Shares = 'Collapsed' }
+    }
+    $ui.Tags.ItemsSource = @(Add-Share $Data.Items)
+    if (@($Data.Items).Count) { Set-Status 'Choose a version. Larger ones answer better but more slowly.'; return }
+    Set-Status "No version of ai/$($Data.Repo) fits in the memory of this PC." 'warning'
+    Set-Note 'Tags' 'All versions are too large for the memory of this PC. Choose another model.' 'warning'
+}
+
+function Receive-Machine($Data) {
+    $state.Gpu = $Data.Gpu
+    if ($Data.Disk) { $window.Resources['DiskName'] = "Disk ($($Data.Disk))" }
+    $ui.PcCpu.Text = $Data.Cpu; $ui.PcSystem.Text = $Data.System; $ui.PcLanguage.Text = $Data.Language
+    Show-Flag $Data.Country
+    Show-Gpu
+}
+
+function Receive-Details($Data) {
+    if (-not $state.Info -or $Data.Model -ne $state.Info.Model) { return }
+    $facts = [ordered]@{ 'Designed by' = $state.Info.Company }
+    foreach ($key in $Data.Facts.Keys) { $facts[$key] = $Data.Facts[$key] }
+    if ($Data.Done) { $state.Info.Media = $Data.Media }
+    $note = if (-not $Data.Done) { "Reading the model card$dots" } elseif ($Data.Offline) { 'Some details are missing: the model card could not be read. Check your Internet connection.' } else { '' }
+    Show-Facts $facts $note
+    $state.Info.Links = $Data.Links
+    $ui.HubLink.IsEnabled = [bool]$Data.Links.Hub
+    $ui.FaceLink.IsEnabled = [bool]$Data.Links.Face
+}
+
+function Receive-Skills($Data) {
+    if ($Data.Term -ne $state.SkillTerm) { return }
+    Set-Wait 'Found' $false
+    $ui.Found.ItemsSource = @($Data.Items)
+    if (@($Data.Items).Count) { Set-Status "$(@($Data.Items).Count) skills found for $($Data.Term)."; return }
+    Set-Status "No skill found for $($Data.Term). Try another word." 'missing'
+    Set-Note 'Found' "No skill found for $($Data.Term). Try another word, such as a task: translation, writing or code review." 'missing'
+}
+
+function Receive-Ranking($Data) {
+    $state.Ranking = @(Add-Logo $Data.Models)
+    foreach ($item in $state.Ranking) { $item.Title = $item.Name; $item | Add-Member -Force -NotePropertyName Here -NotePropertyValue 'Collapsed' }
+    $state.RankDate = $Data.Date
+    $state.RankState = 'done'
+    Set-Wait 'Ranks' $false
+    Show-Ranking
+    if ($state.Info) { Show-Facts $state.Info.Facts $state.Info.Note; Show-Usage }
+}
+
+# Runs again the list of the models, after a download or a removal
+function Update-Models([string]$Text) {
+    Set-Status $Text
+    Update-Controls
+    Start-Work 'models' $loadModels @()
+}
+
+function Receive-Pulled($Data) {
+    $state.Pulling = ''
+    if (-not $state.Busy) { $state.Select = $Data; Show-View 'chat' }
+    Update-Models "$Data is downloaded."
+}
+
+function Receive-Thinking {
+    Set-Status "$($state.Model) is thinking$dots"
+    if ($state.Wait) { Set-ReplyWait "$($state.Model) is thinking$dots" }
+}
+
+function Receive-Token($Data) {
+    if (-not $state.Reply) { return }
+    $atEnd = $ui.Scroll.VerticalOffset -ge $ui.Scroll.ScrollableHeight - 40
+    if (-not $state.Reply.Text) { Set-ReplyWait; Set-Status "$($state.Model) is answering$dots" }
+    $state.Reply.AppendText($Data)
+    if ($atEnd) { $ui.Scroll.ScrollToEnd() }
+}
+
+# Without Docker and without a model, the conversation explains the problem, with a button to try again
+function Show-NoDocker($Data) {
+    if ($state.Model) { return }
+    $ui.ChatTitle.Text = 'No connection to Docker'
+    $ui.ChatLogo.Source = $null
+    $ui.ChatGlyph.Text = Get-StatusGlyph 'docker'
+    $ui.Messages.Children.Clear()
+    Add-Problem $Data.Text $Data.Kind { Connect-Docker }
+}
+
+function Receive-RankingError($Data) {
+    $state.RankState = 'failed'
+    Set-Wait 'Ranks' $false
+    $ui.RankNote.Text = $Data.Text
+    if ($state.Info) { Show-Facts $state.Info.Facts $state.Info.Note }
+}
+
+function Receive-Error($Data) {
+    $alarm = $true
+    switch ($Data.Name) {
+        'disk' { $alarm = $false }  # the gauge simply keeps two parts
+        'machine' { $alarm = $false; foreach ($name in 'Cpu', 'Gpu', 'System', 'Language') { $ui["Pc$name"].Text = 'Unknown' } }
+        'details' { $ui.FactsNote.Text = $Data.Text }
+        'skills' { Set-Wait 'Found' $false; Set-Note 'Found' $Data.Text $Data.Kind }
+        'ranking' { Receive-RankingError $Data; $alarm = $ui.RankView.Visibility -eq 'Visible' }  # secondary information: no alarm on the other pages
+        'chat' { Complete-Reply; Add-Problem $Data.Text $Data.Kind }
+        'pull' { $state.Pulling = '' }
+        'remove' { $state.Removing = ''; Start-Work 'models' $loadModels @() }
+        'search' { Set-Wait 'Results' $false; Set-Note 'Results' $Data.Text $Data.Kind }
+        'tags' { Set-Wait 'Tags' $false; Set-Note 'Tags' $Data.Text $Data.Kind }
+        'models' { Set-Wait 'Models' $false; Set-Wait 'Chat' $false; Show-NoDocker $Data }
+    }
+    if (-not $alarm) { return }
+    Set-Status $Data.Text $Data.Kind
+    Update-Controls
+}
+
+# Each message of the background work goes to the function that shows it
 function Receive-Message($Message) {
     $data = $Message.Data
     switch ($Message.Type) {
-        'models' {
-            Set-Wait 'Models' $false
-            Set-Wait 'Chat' $false
-            Update-Machine
-            $state.OnCpu = $data.OnCpu
-            Show-Gpu
-            $ui.AddModel.IsEnabled = $true
-            $wanted = if ($state.Select) { $state.Select } else { $state.Model }
-            $state.Select = ''
-            $list = @(Add-Logo $data.Models)
-            foreach ($item in $list) {  # same rule as the search: comfortable in the memory of this PC
-                $size = if ($item.Detail -match '([\d.]+) ?([MG])iB$') { [double]$Matches[1] * $(if ($Matches[2] -eq 'G') { 1GB } else { 1MB }) } else { 0 }
-                $item | Add-Member -Force -NotePropertyName Size -NotePropertyValue $size
-                if ($size -ge 1GB -and $size -le $state.Memory / 4) { $item.Badge = 'Visible' }
-            }
-            $ui.Models.ItemsSource = @(Add-Share $list)
-            Show-LastUse
-            if ($list.Count -eq 0) { $ui.ChatTitle.Text = 'Add a model to start'; Show-View 'add'; Set-Status 'No model on this PC yet. Search for one to start.'; return }
-            $pick = $list | Where-Object { $_.Value -eq $wanted -or $_.Value -like "${wanted}:*" } | Select-Object -First 1
-            if (-not $pick) { $pick = $list[0] }
-            $ui.Models.SelectedItem = $pick
-            Set-Status 'Ready'
-        }
-        'results' {
-            Set-Wait 'Results' $false
-            $ui.Results.ItemsSource = @(Add-Logo $data.Items)
-            if (@($data.Items).Count) { Set-Status 'Choose a model to see its versions.' }
-            else {
-                $online = $onlineOnly | Where-Object { $data.Term -match $_[0] } | Select-Object -First 1
-                if ($online) {
-                    Set-Status "$($online[1]) cannot be downloaded: it runs only online." 'missing'
-                    Set-Note 'Results' "$($online[1]) runs only online, at $($online[2]). It cannot be downloaded, so Docker cannot run it on this PC.`n`nOpen LLM ranking to see its place, then choose Only for this PC to find models that you can download." 'missing'
-                }
-                else {
-                    Set-Status "No model found for $($data.Term). Try a shorter word." 'missing'
-                    Set-Note 'Results' "No model found for $($data.Term). Try a shorter word." 'missing'
-                }
-            }
-        }
-        'recommended' {
-            $item = @($ui.Results.ItemsSource) | Where-Object { $_.Value -eq $data.Repo } | Select-Object -First 1
-            if ($item -and $data.Term -eq $state.Term) { $item.Badge = 'Visible'; $ui.Results.Items.Refresh() }
-        }
-        'tags' {
-            if ($data.Repo -ne $state.Repo) { return }
-            Set-Wait 'Tags' $false
-            $model = @($ui.Results.ItemsSource) | Where-Object { $_.Value -eq $data.Repo } | Select-Object -First 1
-            foreach ($item in $data.Items) {
-                $item | Add-Member -Force -NotePropertyMembers @{ Logo = $model.Logo; Glyph = $model.Glyph; Company = $model.Company; Shares = 'Collapsed' }
-            }
-            $ui.Tags.ItemsSource = @(Add-Share $data.Items)
-            if (@($data.Items).Count) { Set-Status 'Choose a version. Larger ones answer better but more slowly.' }
-            else {
-                Set-Status "No version of ai/$($data.Repo) fits in the memory of this PC." 'warning'
-                Set-Note 'Tags' 'All versions are too large for the memory of this PC. Choose another model.' 'warning'
-            }
-        }
+        'models' { Receive-Models $data }
+        'results' { Receive-Results $data }
+        'recommended' { Receive-Recommended $data }
+        'tags' { Receive-Tags $data }
         'disk' { $state.DiskSize = $data; Update-Machine }
-        'machine' {
-            $state.Gpu = $data.Gpu
-            if ($data.Disk) { $window.Resources['DiskName'] = "Disk ($($data.Disk))" }
-            $ui.PcCpu.Text = $data.Cpu; $ui.PcSystem.Text = $data.System; $ui.PcLanguage.Text = $data.Language
-            Show-Flag $data.Country
-            Show-Gpu
-        }
-        'details' {
-            if (-not $state.Info -or $data.Model -ne $state.Info.Model) { return }
-            $facts = [ordered]@{ 'Designed by' = $state.Info.Company }
-            foreach ($key in $data.Facts.Keys) { $facts[$key] = $data.Facts[$key] }
-            if ($data.Done) { $state.Info.Media = $data.Media }
-            Show-Facts $facts $(if (-not $data.Done) { "Reading the model card$dots" } elseif ($data.Offline) { 'Some details are missing: the model card could not be read. Check your Internet connection.' } else { '' })
-            $state.Info.Links = $data.Links
-            $ui.HubLink.IsEnabled = [bool]$data.Links.Hub
-            $ui.FaceLink.IsEnabled = [bool]$data.Links.Face
-        }
-        'skills' {
-            if ($data.Term -ne $state.SkillTerm) { return }
-            Set-Wait 'Found' $false
-            $ui.Found.ItemsSource = @($data.Items)
-            if (@($data.Items).Count) { Set-Status "$(@($data.Items).Count) skills found for $($data.Term)." }
-            else {
-                Set-Status "No skill found for $($data.Term). Try another word." 'missing'
-                Set-Note 'Found' "No skill found for $($data.Term). Try another word, such as a task: translation, writing or code review." 'missing'
-            }
-        }
+        'machine' { Receive-Machine $data }
+        'details' { Receive-Details $data }
+        'skills' { Receive-Skills $data }
         'usage' { Add-Usage $data }
-        'ranking' {
-            $state.Ranking = @(Add-Logo $data.Models)
-            foreach ($item in $state.Ranking) { $item.Title = $item.Name; $item | Add-Member -Force -NotePropertyName Here -NotePropertyValue 'Collapsed' }
-            $state.RankDate = $data.Date
-            $state.RankState = 'done'
-            Set-Wait 'Ranks' $false
-            Show-Ranking
-            if ($state.Info) { Show-Facts $state.Info.Facts $state.Info.Note; Show-Usage }
-        }
+        'ranking' { Receive-Ranking $data }
         'progress' { Set-Status "Downloading $($state.Pulling): $data" }
-        'pulled' {
-            $state.Pulling = ''
-            if (-not $state.Busy) { $state.Select = $data; Show-View 'chat' }
-            Set-Status "$data is downloaded."
-            Update-Controls
-            Start-Work 'models' $loadModels @()
-        }
-        'thinking' {
-            Set-Status "$($state.Model) is thinking$dots"
-            if ($state.Wait) { Set-ReplyWait "$($state.Model) is thinking$dots" }
-        }
-        'token' {
-            if (-not $state.Reply) { return }
-            $atEnd = $ui.Scroll.VerticalOffset -ge $ui.Scroll.ScrollableHeight - 40
-            if (-not $state.Reply.Text) { Set-ReplyWait; Set-Status "$($state.Model) is answering$dots" }
-            $state.Reply.AppendText($data)
-            if ($atEnd) { $ui.Scroll.ScrollToEnd() }
-        }
+        'removed' { $state.Removing = ''; Update-Models "$data is removed from this PC." }
+        'pulled' { Receive-Pulled $data }
+        'thinking' { Receive-Thinking }
+        'token' { Receive-Token $data }
         'done' { Complete-Reply; Set-Status 'Ready' }
-        'error' {
-            switch ($data.Name) {
-                'disk' { return }  # the gauge simply keeps two parts
-                'machine' { foreach ($name in 'Cpu', 'Gpu', 'System', 'Language') { $ui["Pc$name"].Text = 'Unknown' }; return }
-                'details' { $ui.FactsNote.Text = $data.Text }
-                'skills' { Set-Wait 'Found' $false; Set-Note 'Found' $data.Text $data.Kind }
-                'ranking' {
-                    $state.RankState = 'failed'
-                    Set-Wait 'Ranks' $false
-                    $ui.RankNote.Text = $data.Text
-                    if ($state.Info) { Show-Facts $state.Info.Facts $state.Info.Note }
-                    if ($ui.RankView.Visibility -ne 'Visible') { return }  # secondary information: no alarm on the other pages
-                }
-                'chat' { Complete-Reply; Add-Problem $data.Text $data.Kind }
-                'pull' { $state.Pulling = '' }
-                'search' { Set-Wait 'Results' $false; Set-Note 'Results' $data.Text $data.Kind }
-                'tags' { Set-Wait 'Tags' $false; Set-Note 'Tags' $data.Text $data.Kind }
-                'models' {
-                    Set-Wait 'Models' $false
-                    Set-Wait 'Chat' $false
-                    if (-not $state.Model) {
-                        $ui.ChatTitle.Text = 'No connection to Docker'
-                        $ui.ChatLogo.Source = $null
-                        $ui.ChatGlyph.Text = Get-StatusGlyph 'docker'
-                        $ui.Messages.Children.Clear()
-                        Add-Problem $data.Text $data.Kind { Connect-Docker }
-                    }
-                }
-            }
-            Set-Status $data.Text $data.Kind
-            Update-Controls
-        }
+        'error' { Receive-Error $data }
     }
 }
 
@@ -1546,6 +1747,20 @@ try {
         Show-View 'chat'
     })
     $ui.Models.Add_PreviewKeyDown({ if ($state.Busy -and $_.Key -ne 'Tab') { $_.Handled = $true } })
+    $ui.Models.Add_KeyDown({ if ($_.Key -eq 'Delete') { $_.Handled = $true; Request-Removal $ui.Models.SelectedItem } })
+    $ui.ShowModels.Add_Click({ Show-View 'models' })
+    $ui.ModelsBack.Add_Click({ Show-View 'chat' })
+    $ui.AllModels.Add_SelectionChanged({ if ($state.Confirm -and $ui.AllModels.SelectedItem.Value -ne $state.Confirm) { Close-Removal }; Update-Controls })
+    $ui.AllModels.Add_KeyDown({
+        if ($_.Key -eq 'Delete') { $_.Handled = $true; Request-Removal $ui.AllModels.SelectedItem }
+        if ($_.Key -eq 'Return' -and $ui.AllModels.SelectedItem) { $_.Handled = $true; $ui.Models.SelectedItem = $ui.AllModels.SelectedItem; Show-View 'chat' }
+    })
+    $ui.AllModels.Add_MouseDoubleClick({ if ($ui.AllModels.SelectedItem) { $ui.Models.SelectedItem = $ui.AllModels.SelectedItem; Show-View 'chat' } })
+    $ui.ModelChat.Add_Click({ $ui.Models.SelectedItem = $ui.AllModels.SelectedItem; Show-View 'chat' })
+    $ui.ModelAbout.Add_Click({ $item = $ui.AllModels.SelectedItem; Show-Details $item $item.Value $true 'models' })
+    $ui.ModelRemove.Add_Click({ Request-Removal $ui.AllModels.SelectedItem })
+    $ui.ConfirmYes.Add_Click({ Remove-Model })
+    $ui.ConfirmNo.Add_Click({ Close-Removal; [void]$ui.AllModels.Focus() })
     $ui.AddModel.Add_Click({ Show-View 'add' })
     $ui.Back.Add_Click({ Show-View 'chat' })
     $ui.ModelInfo.Add_Click({ Show-Details $ui.Models.SelectedItem $state.Model $true 'chat' })
