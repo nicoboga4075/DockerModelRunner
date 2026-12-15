@@ -124,7 +124,20 @@ $loadDetails = {
             $facts['Your language'] = if ($found[$key] -match $culture.EnglishName) { "$($culture.EnglishName) is in this list" } else { "$($culture.EnglishName) is not in this list" }
         }
     }
-    Send 'details' @{ Model = $model; Facts = $facts; Links = $links; Done = $true; Offline = $offline }
+    # Voice, audio, video and images: from the task given on Hugging Face, then from the words of the card
+    $read = @{}
+    if ($original -or $card) {
+        $task = "$($original.pipeline_tag)"
+        $words = "$card $($found['Input modalities'])"
+        $takes = '(?i)(input|understand|handl|process|recogni|accept|transcri)[^.\n]{0,80}\b'
+        $hears = $task -in 'any-to-any', 'automatic-speech-recognition', 'audio-text-to-text', 'audio-to-audio' -or $words -match "$takes(audio|speech)\b"
+        $sees = $task -in 'video-text-to-text', 'any-to-any' -and $words -match '(?i)\bvideo' -or $words -match "$takes(video)\b"
+        $read['Voice'] = if ($task -eq 'text-to-speech') { 'Speaks' } elseif ($hears) { 'Understands' } else { 'No' }
+        $read['Audio/Music'] = if ($task -eq 'text-to-audio' -or $words -match '(?i)generat\w*[^.\n]{0,40}\b(music|songs?)\b') { 'Creates' } elseif ($hears) { 'Understands' } else { 'No' }
+        $read['Video'] = if ($task -in 'text-to-video', 'image-to-video') { 'Creates' } elseif ($sees) { 'Understands' } else { 'No' }
+        $read['Design'] = if ($task -eq 'text-to-image' -or $repo -match '(?i)stable-diffusion|flux|sdxl') { 'Creates images' } else { 'No' }
+    }
+    Send 'details' @{ Model = $model; Facts = $facts; Links = $links; Done = $true; Offline = $offline; Media = $read }
 }
 
 # The icon of each characteristic
@@ -133,8 +146,10 @@ $factIcons = @{
     'Your language' = 0xE774; 'Uses tools' = 0xE90F; 'Knowledge until' = 0xE787; 'License' = 0xEB95
     'LLM Stats rank' = 0xE9D2; 'Last used' = 0xE823; 'This session' = 0xE916; 'In total' = 0xE9D9; 'With Claude' = 0xE753
 }
-# The abilities scored by LLM Stats, in the order of the window, with their icons
-$abilities = [ordered]@{ Reasoning = 0xEA80; Math = 0xE8EF; Code = 0xE943; Communication = 0xE8F2; Images = 0xEB9F; Tools = 0xE90F; 'Long texts' = 0xE7C3 }
+# The abilities scored by LLM Stats, in the order of the window, with their icons. Text is its communication score.
+$abilities = [ordered]@{ Reasoning = 0xEA80; Math = 0xE8EF; Code = 0xE943; Text = 0xE8F2; Agents = 0xE99A; Images = 0xEB9F; Tools = 0xE90F; 'Long texts' = 0xE7C3 }
+# What LLM Stats does not score: what the model card says the model can hear, see or create
+$media = [ordered]@{ Voice = 0xE720; 'Audio/Music' = 0xE8D6; Video = 0xE714; Design = 0xE790 }
 
 # Reads the ranking of all models, open or not, published by LLM Stats, at most once a day. Its terms of service allow the reuse
 # of this data as long as llm-stats.com is named as the source, with a link: keep both visible in the window.
@@ -143,7 +158,7 @@ $loadRanking = {
     $saved = $null
     if (Test-Path -LiteralPath $file) { try { $saved = [IO.File]::ReadAllText($file) | ConvertFrom-Json } catch { $saved = $null } }
     $today = [DateTime]::Now.ToString('yyyy-MM-dd')
-    if (-not $saved -or $saved.Date -ne $today -or $saved.Format -ne 3) {
+    if (-not $saved -or $saved.Date -ne $today -or $saved.Format -ne 4) {
         try {
             $answer = Invoke-WebRequest 'https://llm-stats.com/leaderboards/llm-leaderboard' -UseBasicParsing -TimeoutSec 30
             $page = [Text.Encoding]::UTF8.GetString($answer.RawContentStream.ToArray()).Replace('\"', '"')
@@ -153,13 +168,13 @@ $loadRanking = {
                     Id = $model.model_id; Name = $model.name; Maker = $model.organization; Parameters = $model.params; Score = $model.index_general
                     Closed = $model.license -eq 'proprietary'; PriceIn = $model.input_price; PriceOut = $model.output_price  # dollars per million tokens
                     Abilities = [pscustomobject]@{
-                        Reasoning = $model.index_reasoning; Math = $model.index_math; Code = $model.index_code; Communication = $model.index_communication
-                        Images = $model.index_vision; Tools = $model.index_tool_calling; 'Long texts' = $model.index_long_context
+                        Reasoning = $model.index_reasoning; Math = $model.index_math; Code = $model.index_code; Text = $model.index_communication
+                        Agents = $model.index_agents; Images = $model.index_vision; Tools = $model.index_tool_calling; 'Long texts' = $model.index_long_context
                     }
                 }
             })
             if ($models.Count -lt 50) { throw 'The page has changed' }
-            $saved = [pscustomobject]@{ Format = 3; Date = $today; Models = $models }
+            $saved = [pscustomobject]@{ Format = 4; Date = $today; Models = $models }
             [IO.File]::WriteAllText($file, ($saved | ConvertTo-Json -Depth 4 -Compress))
         }
         catch { if (-not $saved) { throw 'The LLM Stats ranking cannot be read. Check your Internet connection, then try again.' } }  # otherwise the last one is shown, with its date
