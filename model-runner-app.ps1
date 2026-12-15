@@ -1266,6 +1266,12 @@ function Show-Abilities {
         }
         $row
     })
+    # Voice, audio, video and design: LLM Stats does not score them, so the window says what the model card tells
+    $ui.Abilities.ItemsSource += @(foreach ($name in $media.Keys) {
+        $value = if ($null -eq $state.Info.Media) { "Reading$dots" } elseif ($state.Info.Media[$name]) { $state.Info.Media[$name] } else { 'Not stated' }
+        $tip = if ($null -eq $state.Info.Media) { "${name}: reading the model card$dots" } elseif ($value -eq 'Not stated') { "${name}: the model card could not be read" } elseif ($value -eq 'No') { "${name}: its model card does not mention it. LLM Stats gives no score for it." } else { "${name}: $value, according to its model card. LLM Stats gives no score for it." }
+        [pscustomobject]@{ Name = $name; Glyph = [string][char]$media[$name]; Won = ''; Lost = ''; Place = $value; Tip = $tip }
+    })
     $ui.AbilitiesIcon.Text = [string][char]0xE946
     $ui.AbilitiesNote.Text = if ($known) { "The stars compare it with the open models that can run on this PC, the numbers with all models. Source: llm-stats.com, read on $($state.RankDate)." }
     elseif ($state.RankState -eq 'failed') { 'The scores of LLM Stats cannot be read. Check your Internet connection.' }
@@ -1381,6 +1387,7 @@ function Receive-Message($Message) {
             if (-not $state.Info -or $data.Model -ne $state.Info.Model) { return }
             $facts = [ordered]@{ 'Designed by' = $state.Info.Company }
             foreach ($key in $data.Facts.Keys) { $facts[$key] = $data.Facts[$key] }
+            if ($data.Done) { $state.Info.Media = $data.Media }
             Show-Facts $facts $(if (-not $data.Done) { "Reading the model card$dots" } elseif ($data.Offline) { 'Some details are missing: the model card could not be read. Check your Internet connection.' } else { '' })
             $state.Info.Links = $data.Links
             $ui.HubLink.IsEnabled = [bool]$data.Links.Hub
