@@ -2,6 +2,9 @@
 # Works with Windows PowerShell 5.1 and PowerShell 7.
 # Keep this file in plain ASCII: PowerShell 5.1 misreads accents and symbols in files saved without a BOM.
 
+# The version of this window, as on its GitHub release
+$appVersion = '1.0.0'
+
 . (Join-Path $PSScriptRoot 'window.ps1')
 . (Join-Path $PSScriptRoot 'model-details.ps1')
 $signal = Get-FirstWindowSignal 'ModelRunner'
@@ -315,6 +318,9 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
             </LinearGradientBrush>
           </TextBlock.OpacityMask>
         </TextBlock>
+        <Border x:Name="VersionChip" Margin="16,0,0,0" VerticalAlignment="Center" CornerRadius="10" BorderThickness="1" BorderBrush="#3A4560" Padding="9,2,9,3">
+          <TextBlock x:Name="AppVersion" FontSize="12" FontWeight="Medium" Foreground="#B9C3DA"/>
+        </Border>
       </StackPanel>
     </Grid>
 
@@ -1495,6 +1501,8 @@ try {
         $name = $node.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml')
         if ($name -and $window.FindName($name)) { $ui[$name] = $window.FindName($name) }
     }
+    $ui.AppVersion.Text = "v$appVersion"
+    $ui.VersionChip.ToolTip = "Docker Model Runner window, version $appVersion"
     $assets = Join-Path $PSScriptRoot 'assets'
     $fonts = New-Object System.Uri ((Join-Path $assets 'fonts') + '\')
     $window.FontFamily = New-Object Windows.Media.FontFamily $fonts, './#Poppins, Segoe UI'
