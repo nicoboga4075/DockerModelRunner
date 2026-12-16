@@ -3,7 +3,7 @@
 # Keep this file in plain ASCII: PowerShell 5.1 misreads accents and symbols in files saved without a BOM.
 
 # The version of this window, as on its GitHub release
-$appVersion = '1.0.0'
+$appVersion = '1.1.0'
 
 . (Join-Path $PSScriptRoot 'window.ps1')
 . (Join-Path $PSScriptRoot 'model-details.ps1')

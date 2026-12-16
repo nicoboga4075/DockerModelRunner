@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. Dates are displayed in UTC.
 
+#### v1.1.0
+
+> 16 December 2026
+
+- ✨ Rate agents and text, and show voice, audio/music, video and design (15 December 2026) [`62a7266`](https://github.com/nicoboga4075/DockerModelRunner/commit/62a72668d737c92fc93709afc03447872575fbb9)
+- 💄 Add space before the usage of the model in the details (15 December 2026) [`fe8801f`](https://github.com/nicoboga4075/DockerModelRunner/commit/fe8801fde9a06f41887dbd3ff8878fc582bb60d0)
+- ✨ Show your models in large and remove one from this PC (15 December 2026) [`2bbe58f`](https://github.com/nicoboga4075/DockerModelRunner/commit/2bbe58f7c2a65b36f134f5be42cffecfd1dda757)
+- ♻️ Show the pages of the window from a table of views (15 December 2026) [`8197c42`](https://github.com/nicoboga4075/DockerModelRunner/commit/8197c422c92e2728636e31411835dc55051e2001)
+- ✨ Stop the models in memory from the window (16 December 2026) [`6ec1ba2`](https://github.com/nicoboga4075/DockerModelRunner/commit/6ec1ba2575d6656f93cc2a38e6bb1e7d5c3f0811)
+- ♻️ Update the Stop the models button in its own function (16 December 2026) [`50002a7`](https://github.com/nicoboga4075/DockerModelRunner/commit/50002a7a2c077c47d9b10668052982a73886b6bf)
+
 #### v1.0.0
 
 > 13 December 2026
