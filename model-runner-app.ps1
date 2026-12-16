@@ -365,6 +365,10 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
                 ToolTip="Show the list in large, to compare or remove your models" AutomationProperties.Name="Show your models in large">
           <TextBlock Style="{StaticResource Icon}" Text="&#xE740;" FontSize="14" Margin="0"/>
         </Button>
+        <Button x:Name="StopModels" DockPanel.Dock="Right" Padding="7,5" Margin="0,0,4,0" Background="Transparent" IsEnabled="False"
+                ToolTipService.ShowOnDisabled="True" ToolTip="No model is in memory." AutomationProperties.Name="Stop the models in memory">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE71A;" FontSize="14" Margin="0"/>
+        </Button>
         <TextBlock Style="{StaticResource Icon}" Text="&#xE99A;" FontSize="18"/>
         <TextBlock Text="Your models" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
       </DockPanel>
@@ -681,7 +685,7 @@ $ui = @{}
 $queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
 $sync = [hashtable]::Synchronized(@{ Cancelled = $false; Source = $null; Response = $null })
 $jobs = New-Object System.Collections.ArrayList
-$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Removing = ''; Confirm = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Info = $null; Wait = $null; Ranking = @(); RankDate = ''; RankState = ''; RankFrom = 'chat'; RankFit = $false; SkillTerm = ''; Usage = @{}; Session = @{}; Quiet = $false }
+$state = @{ Model = ''; History = @(); Reply = $null; Busy = $false; Pulling = ''; Removing = ''; Confirm = ''; Repo = ''; Term = ''; Select = ''; Memory = 0; DiskSize = 0; Tick = 0; Info = $null; Wait = $null; Ranking = @(); RankDate = ''; RankState = ''; RankFrom = 'chat'; RankFit = $false; SkillTerm = ''; Usage = @{}; Session = @{}; Quiet = $false; Loaded = @(); Stopping = $false }
 $blocks = New-Object System.Collections.ArrayList
 $common = Join-Path $PSScriptRoot 'common.ps1'
 $dots = [string][char]0x2026
@@ -797,6 +801,21 @@ $removeModel = {
     Send 'removed' $name
 }
 
+# The models that Docker keeps in memory, from docker model ps: its first line is the header
+$readLoaded = {
+    $lines = @(docker model ps 2>$null | Select-Object -Skip 1 | Where-Object { "$_".Trim() })
+    Send 'loaded' @($lines | ForEach-Object { ("$_".Trim() -split '\s+')[0] })
+}
+
+# Unloads every model from the memory; their files stay on the disk
+$unloadModels = {
+    $answer = (docker model unload --all 2>&1 | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) {
+        throw "The models could not be stopped. Check that Docker Desktop is running, then try again. $(if ($answer.Length -gt 160) { $answer.Substring(0, 160) } else { $answer })"
+    }
+    Send 'unloaded' $null
+}
+
 $sendChat = {
     param($model, $history)
     Add-Type -AssemblyName System.Net.Http
@@ -843,7 +862,8 @@ function Set-Status([string]$Text, [string]$Problem = '') {
     $kind = if ($Problem) { $Problem } elseif ($Text -eq 'Ready') { 'ok' } elseif ($Text -like 'Download*') { 'download' } elseif ($Text.Contains($dots)) { 'busy' } else { 'info' }
     $ui.Status.Text = $Text
     $ui.Status.ToolTip = $Text
-    $ui.Status.Foreground = if ($Problem) { '#FFB4A8' } elseif ($kind -eq 'ok') { '#5FE39A' } else { '#A3B3DF' }
+    # Stopped is an icon, not a problem
+    $ui.Status.Foreground = if ($Problem -and $Problem -ne 'stopped') { '#FFB4A8' } elseif ($kind -eq 'ok') { '#5FE39A' } else { '#A3B3DF' }
     $waiting = $kind -in 'busy', 'download'
     $ui.StatusSpin.Visibility = if ($waiting) { 'Visible' } else { 'Collapsed' }
     $ui.StatusIcon.Visibility = if ($waiting) { 'Collapsed' } else { 'Visible' }
@@ -1094,7 +1114,33 @@ function Update-Controls {
     $ui.ModelChat.IsEnabled = $ui.ModelAbout.IsEnabled = $null -ne $chosen
     $ui.ModelRemove.IsEnabled = $chosen -and -not $state.Removing -and -not ($state.Busy -and $chosen.Value -eq $state.Model)
     $ui.ModelRemove.Content = if ($state.Removing) { "Removing$dots" } else { 'Remove from this PC' }
+    $loaded = @($state.Loaded)
+    $ui.StopModels.IsEnabled = $loaded.Count -gt 0 -and -not $state.Stopping
+    $ui.StopModels.ToolTip = if ($state.Stopping) { "Stopping the models$dots" }
+        elseif ($loaded.Count) { "Stop $($loaded -join ', ') to free the memory. It stays on this PC: the next message loads it again." }
+        else { 'No model is in memory.' }
 }
+
+# Frees the memory: the answer being written stops, as with Stop, then Docker unloads every model
+function Stop-Models {
+    if ($state.Stopping -or -not @($state.Loaded).Count) { return }
+    if ($state.Busy) { Send-Prompt }
+    $state.Stopping = $true
+    Set-Status "Stopping the models$dots"
+    Update-Controls
+    Start-Work 'unload' $unloadModels @()
+}
+
+function Receive-Unloaded {
+    $state.Stopping = $false
+    $state.Loaded = @()
+    Update-Controls
+    Update-Machine
+    Set-Status 'The models are stopped and their memory is free; they stay on this PC. Docker Desktop is still open: quit it from its icon near the clock to free more memory.' 'stopped'
+}
+
+# Asks Docker which models are in memory, for the button that stops them
+function Find-Loaded { Start-Work 'loaded' $readLoaded @() }
 
 # The sentence above the large list: how many models, and the room they take
 function Show-ModelsNote {
@@ -1492,6 +1538,7 @@ function Receive-Models($Data) {
     Update-Machine
     $state.OnCpu = $Data.OnCpu
     Show-Gpu
+    Find-Loaded
     $ui.AddModel.IsEnabled = $true
     $wanted = if ($state.Select) { $state.Select } else { $state.Model }
     $state.Select = ''
@@ -1632,7 +1679,9 @@ function Receive-Error($Data) {
         'details' { $ui.FactsNote.Text = $Data.Text }
         'skills' { Set-Wait 'Found' $false; Set-Note 'Found' $Data.Text $Data.Kind }
         'ranking' { Receive-RankingError $Data; $alarm = $ui.RankView.Visibility -eq 'Visible' }  # secondary information: no alarm on the other pages
-        'chat' { Complete-Reply; Add-Problem $Data.Text $Data.Kind }
+        'chat' { Complete-Reply; Add-Problem $Data.Text $Data.Kind; Find-Loaded }
+        'unload' { $state.Stopping = $false; Find-Loaded }
+        'loaded' { $alarm = $false }
         'pull' { $state.Pulling = '' }
         'remove' { $state.Removing = ''; Start-Work 'models' $loadModels @() }
         'search' { Set-Wait 'Results' $false; Set-Note 'Results' $Data.Text $Data.Kind }
@@ -1663,7 +1712,9 @@ function Receive-Message($Message) {
         'pulled' { Receive-Pulled $data }
         'thinking' { Receive-Thinking }
         'token' { Receive-Token $data }
-        'done' { Complete-Reply; Set-Status 'Ready' }
+        'done' { Complete-Reply; if (-not $state.Stopping) { Set-Status 'Ready'; Find-Loaded } }
+        'loaded' { $state.Loaded = @($data | Where-Object { $_ }); Update-Controls }
+        'unloaded' { Receive-Unloaded }
         'error' { Receive-Error $data }
     }
 }
@@ -1748,6 +1799,7 @@ try {
     $ui.Models.Add_PreviewKeyDown({ if ($state.Busy -and $_.Key -ne 'Tab') { $_.Handled = $true } })
     $ui.Models.Add_KeyDown({ if ($_.Key -eq 'Delete') { $_.Handled = $true; Request-Removal $ui.Models.SelectedItem } })
     $ui.ShowModels.Add_Click({ Show-View 'models' })
+    $ui.StopModels.Add_Click({ Stop-Models })
     $ui.ModelsBack.Add_Click({ Show-View 'chat' })
     $ui.AllModels.Add_SelectionChanged({ if ($state.Confirm -and $ui.AllModels.SelectedItem.Value -ne $state.Confirm) { Close-Removal }; Update-Controls })
     $ui.AllModels.Add_KeyDown({
