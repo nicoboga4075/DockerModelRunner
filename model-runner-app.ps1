@@ -1114,6 +1114,11 @@ function Update-Controls {
     $ui.ModelChat.IsEnabled = $ui.ModelAbout.IsEnabled = $null -ne $chosen
     $ui.ModelRemove.IsEnabled = $chosen -and -not $state.Removing -and -not ($state.Busy -and $chosen.Value -eq $state.Model)
     $ui.ModelRemove.Content = if ($state.Removing) { "Removing$dots" } else { 'Remove from this PC' }
+    Update-StopModels
+}
+
+# Stop the models: enabled while a model is in memory, with a tooltip that names them
+function Update-StopModels {
     $loaded = @($state.Loaded)
     $ui.StopModels.IsEnabled = $loaded.Count -gt 0 -and -not $state.Stopping
     $ui.StopModels.ToolTip = if ($state.Stopping) { "Stopping the models$dots" }
